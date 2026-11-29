@@ -1,0 +1,858 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2f5d8a"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Тетрадь 暗記</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;700&display=swap">
+<style>
+/* Layout: top toolbar (decks / add / browse / stats) over one working column; study view is a single centered card with the four answer buttons pinned below it */
+:root{
+  --bg:#eef0f3; --card:#ffffff; --ink:#1d2129; --ink-2:#4f5665; --ink-3:#848b99; --line:#d9dde4;
+  --accent:#2f5d8a; --accent-soft:#e3ebf4;
+  --new:#2f6fd6; --learn:#c4392d; --rev:#2c8a4c; --hard:#8a5a00;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-jp:"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;
+  --f-kanji:"Noto Serif JP","Hiragino Mincho ProN","Yu Mincho",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#16181d; --card:#1f2229; --ink:#e6e8ec; --ink-2:#b2b8c4; --ink-3:#7f8796; --line:#30343e;
+  --accent:#8cb4e0; --accent-soft:#233244; --new:#76a7f2; --learn:#f0857a; --rev:#6cc98d; --hard:#e0b35c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#16181d; --card:#1f2229; --ink:#e6e8ec; --ink-2:#b2b8c4; --ink-3:#7f8796; --line:#30343e;
+  --accent:#8cb4e0; --accent-soft:#233244; --new:#76a7f2; --learn:#f0857a; --rev:#6cc98d; --hard:#e0b35c; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:1.35rem} h2{font-size:1.1rem}
+p{margin:0}
+.jp{font-family:var(--f-jp)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--card);border-bottom:1px solid var(--line)}
+.bar-in{max-width:860px;margin:0 auto;display:flex;align-items:center;gap:6px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));overflow-x:auto}
+.logo{font-family:var(--f-kanji);font-weight:700;font-size:20px;margin-right:10px;color:var(--accent);white-space:nowrap}
+.tab{border:0;background:transparent;padding:7px 12px;border-radius:7px;font-weight:600;color:var(--ink-2);white-space:nowrap;text-decoration:none}
+.tab.on{background:var(--accent-soft);color:var(--accent)}
+.sync{margin-left:auto;font-size:12px;color:var(--ink-3);white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.pad{padding:16px}
+.btn{border:1px solid var(--line);background:var(--card);padding:7px 14px;border-radius:7px;font-weight:600}
+.btn:hover{border-color:var(--ink-3)}
+a.btn{text-decoration:none;color:var(--ink);display:inline-block}
+a.btn.pri{color:var(--card)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.danger{color:var(--learn)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--ink-3)} .small{font-size:13px}
+.n{color:var(--new)} .l{color:var(--learn)} .r{color:var(--rev)}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+/* deck list */
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+td.c,th.c{text-align:right;width:64px}
+tr:last-child td{border-bottom:0}
+.deck{border:0;background:transparent;padding:0;font-weight:600;font-size:16px;text-align:left;color:var(--ink)}
+.deck:hover{color:var(--accent);text-decoration:underline}
+.deck small{display:block;font-weight:400;font-size:12px;color:var(--ink-3)}
+.gear{border:0;background:transparent;color:var(--ink-3);font-size:18px;padding:2px 6px}
+.tbl{overflow-x:auto}
+/* study */
+.counts{display:flex;justify-content:center;gap:14px;font-size:15px}
+.counts span{font-variant-numeric:tabular-nums;font-weight:700}
+.counts .cur{text-decoration:underline;text-underline-offset:4px}
+.cardv{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px 18px}
+.front{font-family:var(--f-jp);font-size:64px;line-height:1.2;word-break:break-word}
+.front.kanji{font-family:var(--f-kanji);font-size:110px}
+.front.text{font-family:var(--f-ui);font-size:30px;font-weight:600}
+.cardv hr{width:100%;border:0;border-top:1px solid var(--line);margin:8px 0}
+.back{display:flex;flex-direction:column;gap:6px;align-items:center}
+.reading{font-family:var(--f-jp);font-size:24px;color:var(--accent)}
+.meaning{font-size:22px;font-weight:600}
+.note{font-size:14px;color:var(--ink-2);max-width:52ch}
+.tag{font-size:12px;color:var(--ink-3)}
+.answer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.answer button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 4px 8px;font-weight:700}
+.answer button small{display:block;font-weight:500;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.answer .a1{color:var(--learn)} .answer .a2{color:var(--hard)} .answer .a3{color:var(--rev)} .answer .a4{color:var(--new)}
+.show{width:100%;padding:14px;font-size:16px}
+.say{border:1px solid var(--line);background:var(--card);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;color:var(--accent);padding:0}
+.say svg{width:18px;height:18px}
+.kbd{font-size:12px;color:var(--ink-3);text-align:center}
+/* forms */
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--ink-2)}
+input[type=text],input[type=number],input[type=search],select,textarea{font:inherit;font-weight:400;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.form{display:grid;gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+.chip.new{color:var(--new)} .chip.learn{color:var(--learn)} .chip.rev{color:var(--rev)} .chip.susp{color:var(--hard)}
+td.j{font-family:var(--f-jp);font-size:17px}
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--ink-3)}
+svg text{fill:var(--ink-3);font-family:var(--f-ui)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--card);padding:9px 16px;border-radius:7px;font-weight:600;z-index:20;font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal .panel{max-width:460px;width:100%;max-height:90%;overflow-y:auto}
+@media (max-width:600px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.g2{grid-template-columns:1fr}.front{font-size:52px}.front.kanji{font-size:88px}th.c,td.c{width:44px;padding:10px 6px}.hide-sm{display:none}}
+</style>
+</head><body>
+
+<div class="bar"><div class="bar-in">
+  <span class="logo">暗記</span>
+  <a class="tab" href="#decks" data-v="decks">Колоды</a>
+  <a class="tab" href="#add" data-v="add">Добавить</a>
+  <a class="tab" href="#browse" data-v="browse">Обзор</a>
+  <a class="tab" href="#stats" data-v="stats">Статистика</a>
+  <span class="sync" id="sync">в браузере</span>
+</div></div>
+<main id="view"></main>
+<div class="toast" id="toast" hidden></div>
+<div class="modal" id="modal" hidden></div>
+<script>
+// ===== DATA =====
+const KANA_ROWS = [
+  // [group, romaji (space-separated, _ = empty), hiragana, katakana]
+  ["base","a i u e o","あいうえお","アイウエオ"],
+  ["base","ka ki ku ke ko","かきくけこ","カキクケコ"],
+  ["base","sa shi su se so","さしすせそ","サシスセソ"],
+  ["base","ta chi tsu te to","たちつてと","タチツテト"],
+  ["base","na ni nu ne no","なにぬねの","ナニヌネノ"],
+  ["base","ha hi fu he ho","はひふへほ","ハヒフヘホ"],
+  ["base","ma mi mu me mo","まみむめも","マミムメモ"],
+  ["base","ya _ yu _ yo","や_ゆ_よ","ヤ_ユ_ヨ"],
+  ["base","ra ri ru re ro","らりるれろ","ラリルレロ"],
+  ["base","wa _ _ _ wo","わ___を","ワ___ヲ"],
+  ["base","n _ _ _ _","ん____","ン____"],
+  ["dak","ga gi gu ge go","がぎぐげご","ガギグゲゴ"],
+  ["dak","za ji zu ze zo","ざじずぜぞ","ザジズゼゾ"],
+  ["dak","da ji zu de do","だぢづでど","ダヂヅデド"],
+  ["dak","ba bi bu be bo","ばびぶべぼ","バビブベボ"],
+  ["dak","pa pi pu pe po","ぱぴぷぺぽ","パピプペポ"],
+];
+const YOON = [
+  ["kya","きゃ","キャ"],["kyu","きゅ","キュ"],["kyo","きょ","キョ"],
+  ["sha","しゃ","シャ"],["shu","しゅ","シュ"],["sho","しょ","ショ"],
+  ["cha","ちゃ","チャ"],["chu","ちゅ","チュ"],["cho","ちょ","チョ"],
+  ["nya","にゃ","ニャ"],["nyu","にゅ","ニュ"],["nyo","にょ","ニョ"],
+  ["hya","ひゃ","ヒャ"],["hyu","ひゅ","ヒュ"],["hyo","ひょ","ヒョ"],
+  ["mya","みゃ","ミャ"],["myu","みゅ","ミュ"],["myo","みょ","ミョ"],
+  ["rya","りゃ","リャ"],["ryu","りゅ","リュ"],["ryo","りょ","リョ"],
+  ["gya","ぎゃ","ギャ"],["gyu","ぎゅ","ギュ"],["gyo","ぎょ","ギョ"],
+  ["ja","じゃ","ジャ"],["ju","じゅ","ジュ"],["jo","じょ","ジョ"],
+  ["bya","びゃ","ビャ"],["byu","びゅ","ビュ"],["byo","びょ","ビョ"],
+  ["pya","ぴゃ","ピャ"],["pyu","ぴゅ","ピュ"],["pyo","ぴょ","ピョ"],
+];
+// flatten kana to list of {r, h, k, g}
+const KANA = [];
+KANA_ROWS.forEach(([g, rs, hs, ks]) => {
+  const r = rs.split(" "), h = [...hs], k = [...ks];
+  r.forEach((x, i) => { if (x !== "_") KANA.push({ r: x, h: h[i], k: k[i], g }); });
+});
+YOON.forEach(([r, h, k]) => KANA.push({ r, h, k, g: "yoon" }));
+
+// Vocabulary: kanji|kana|перевод|тема  (N5 core, ordered for learning)
+const VOCAB_RAW = `
+私|わたし|я|люди
+あなた|あなた|ты, вы|люди
+人|ひと|человек|люди
+友達|ともだち|друг|люди
+先生|せんせい|учитель|люди
+学生|がくせい|студент|люди
+家族|かぞく|семья|люди
+父|ちち|(мой) папа|люди
+母|はは|(моя) мама|люди
+お父さん|おとうさん|папа (чужой / обращение)|люди
+お母さん|おかあさん|мама (чужая / обращение)|люди
+兄|あに|(мой) старший брат|люди
+姉|あね|(моя) старшая сестра|люди
+弟|おとうと|младший брат|люди
+妹|いもうと|младшая сестра|люди
+子供|こども|ребёнок|люди
+男|おとこ|мужчина|люди
+女|おんな|женщина|люди
+名前|なまえ|имя|люди
+こんにちは|こんにちは|здравствуйте|фразы
+おはようございます|おはようございます|доброе утро|фразы
+こんばんは|こんばんは|добрый вечер|фразы
+ありがとう|ありがとう|спасибо|фразы
+すみません|すみません|извините; простите (позвать)|фразы
+ごめんなさい|ごめんなさい|простите (виноват)|фразы
+お願いします|おねがいします|пожалуйста (прошу)|фразы
+はい|はい|да|фразы
+いいえ|いいえ|нет|фразы
+さようなら|さようなら|до свидания|фразы
+いただきます|いただきます|приятного аппетита (перед едой)|фразы
+ごちそうさまでした|ごちそうさまでした|спасибо за еду|фразы
+これ|これ|это (возле меня)|указатели
+それ|それ|это (возле тебя)|указатели
+あれ|あれ|вон то|указатели
+どれ|どれ|который?|указатели
+ここ|ここ|здесь|указатели
+そこ|そこ|там (возле тебя)|указатели
+あそこ|あそこ|вон там|указатели
+どこ|どこ|где?|указатели
+何|なに|что?|вопросы
+誰|だれ|кто?|вопросы
+いつ|いつ|когда?|вопросы
+どう|どう|как?|вопросы
+どうして|どうして|почему?|вопросы
+いくら|いくら|сколько стоит?|вопросы
+いくつ|いくつ|сколько штук? сколько лет?|вопросы
+一|いち|один|числа
+二|に|два|числа
+三|さん|три|числа
+四|よん|четыре|числа
+五|ご|пять|числа
+六|ろく|шесть|числа
+七|なな|семь|числа
+八|はち|восемь|числа
+九|きゅう|девять|числа
+十|じゅう|десять|числа
+百|ひゃく|сто|числа
+千|せん|тысяча|числа
+万|まん|десять тысяч|числа
+円|えん|иена|числа
+今日|きょう|сегодня|время
+明日|あした|завтра|время
+昨日|きのう|вчера|время
+今|いま|сейчас|время
+毎日|まいにち|каждый день|время
+朝|あさ|утро|время
+昼|ひる|день, полдень|время
+晩|ばん|вечер|время
+夜|よる|ночь|время
+時間|じかん|время, час (длительность)|время
+週|しゅう|неделя|время
+今週|こんしゅう|эта неделя|время
+来週|らいしゅう|следующая неделя|время
+先週|せんしゅう|прошлая неделя|время
+月|つき|месяц; луна|время
+年|とし|год; возраст|время
+今年|ことし|этот год|время
+来年|らいねん|следующий год|время
+午前|ごぜん|до полудня, a.m.|время
+午後|ごご|после полудня, p.m.|время
+月曜日|げつようび|понедельник|время
+火曜日|かようび|вторник|время
+水曜日|すいようび|среда|время
+木曜日|もくようび|четверг|время
+金曜日|きんようび|пятница|время
+土曜日|どようび|суббота|время
+日曜日|にちようび|воскресенье|время
+家|いえ|дом|места
+部屋|へや|комната|места
+学校|がっこう|школа|места
+大学|だいがく|университет|места
+教室|きょうしつ|класс, аудитория|места
+会社|かいしゃ|компания, фирма|места
+駅|えき|станция|места
+店|みせ|магазин|места
+銀行|ぎんこう|банк|места
+病院|びょういん|больница|места
+図書館|としょかん|библиотека|места
+公園|こうえん|парк|места
+郵便局|ゆうびんきょく|почта|места
+国|くに|страна|места
+日本|にほん|Япония|места
+東京|とうきょう|Токио|места
+道|みち|дорога|места
+町|まち|город, район|места
+食べ物|たべもの|еда|еда
+飲み物|のみもの|напиток|еда
+ご飯|ごはん|рис; еда|еда
+パン|パン|хлеб|еда
+肉|にく|мясо|еда
+魚|さかな|рыба|еда
+野菜|やさい|овощи|еда
+果物|くだもの|фрукты|еда
+卵|たまご|яйцо|еда
+水|みず|вода|еда
+お茶|おちゃ|чай (зелёный)|еда
+コーヒー|コーヒー|кофе|еда
+牛乳|ぎゅうにゅう|молоко|еда
+お酒|おさけ|алкоголь, сакэ|еда
+朝ご飯|あさごはん|завтрак|еда
+昼ご飯|ひるごはん|обед|еда
+晩ご飯|ばんごはん|ужин|еда
+本|ほん|книга|вещи
+新聞|しんぶん|газета|вещи
+辞書|じしょ|словарь|вещи
+鉛筆|えんぴつ|карандаш|вещи
+紙|かみ|бумага|вещи
+机|つくえ|стол (письменный)|вещи
+椅子|いす|стул|вещи
+鞄|かばん|сумка|вещи
+傘|かさ|зонт|вещи
+時計|とけい|часы|вещи
+電話|でんわ|телефон|вещи
+携帯|けいたい|мобильный телефон|вещи
+写真|しゃしん|фотография|вещи
+お金|おかね|деньги|вещи
+切符|きっぷ|билет|вещи
+車|くるま|машина|транспорт
+電車|でんしゃ|электричка|транспорт
+自転車|じてんしゃ|велосипед|транспорт
+バス|バス|автобус|транспорт
+飛行機|ひこうき|самолёт|транспорт
+地下鉄|ちかてつ|метро|транспорт
+天気|てんき|погода|природа
+雨|あめ|дождь|природа
+雪|ゆき|снег|природа
+山|やま|гора|природа
+川|かわ|река|природа
+海|うみ|море|природа
+花|はな|цветок|природа
+木|き|дерево|природа
+空|そら|небо|природа
+犬|いぬ|собака|природа
+猫|ねこ|кошка|природа
+春|はる|весна|природа
+夏|なつ|лето|природа
+秋|あき|осень|природа
+冬|ふゆ|зима|природа
+目|め|глаз|тело
+耳|みみ|ухо|тело
+口|くち|рот|тело
+手|て|рука (кисть)|тело
+足|あし|нога|тело
+頭|あたま|голова|тело
+体|からだ|тело|тело
+日本語|にほんご|японский язык|учёба
+英語|えいご|английский язык|учёба
+言葉|ことば|слово, язык|учёба
+漢字|かんじ|кандзи (иероглифы)|учёба
+宿題|しゅくだい|домашнее задание|учёба
+試験|しけん|экзамен|учёба
+質問|しつもん|вопрос|учёба
+勉強|べんきょう|учёба|учёба
+仕事|しごと|работа|учёба
+大きい|おおきい|большой|прилагательные
+小さい|ちいさい|маленький|прилагательные
+新しい|あたらしい|новый|прилагательные
+古い|ふるい|старый (о вещах)|прилагательные
+高い|たかい|высокий; дорогой|прилагательные
+安い|やすい|дешёвый|прилагательные
+低い|ひくい|низкий|прилагательные
+長い|ながい|длинный|прилагательные
+短い|みじかい|короткий|прилагательные
+良い|いい|хороший|прилагательные
+悪い|わるい|плохой|прилагательные
+暑い|あつい|жаркий (о погоде)|прилагательные
+寒い|さむい|холодный (о погоде)|прилагательные
+冷たい|つめたい|холодный (на ощупь)|прилагательные
+難しい|むずかしい|трудный|прилагательные
+易しい|やさしい|лёгкий, простой|прилагательные
+面白い|おもしろい|интересный, смешной|прилагательные
+楽しい|たのしい|весёлый, приятный|прилагательные
+美味しい|おいしい|вкусный|прилагательные
+忙しい|いそがしい|занятой|прилагательные
+多い|おおい|многочисленный|прилагательные
+少ない|すくない|немногочисленный|прилагательные
+早い|はやい|ранний|прилагательные
+速い|はやい|быстрый|прилагательные
+遠い|とおい|далёкий|прилагательные
+近い|ちかい|близкий|прилагательные
+白い|しろい|белый|прилагательные
+黒い|くろい|чёрный|прилагательные
+赤い|あかい|красный|прилагательные
+青い|あおい|синий|прилагательные
+好き|すき|нравится, любимый|прилагательные
+嫌い|きらい|не нравится|прилагательные
+元気|げんき|здоровый, бодрый|прилагательные
+静か|しずか|тихий|прилагательные
+有名|ゆうめい|знаменитый|прилагательные
+綺麗|きれい|красивый; чистый|прилагательные
+便利|べんり|удобный|прилагательные
+大丈夫|だいじょうぶ|в порядке, нормально|прилагательные
+上手|じょうず|умелый|прилагательные
+下手|へた|неумелый|прилагательные
+暇|ひま|свободный (время)|прилагательные
+行く|いく|идти, ехать|глаголы
+来る|くる|приходить|глаголы
+帰る|かえる|возвращаться домой|глаголы
+食べる|たべる|есть|глаголы
+飲む|のむ|пить|глаголы
+見る|みる|смотреть|глаголы
+聞く|きく|слушать; спрашивать|глаголы
+読む|よむ|читать|глаголы
+書く|かく|писать|глаголы
+話す|はなす|говорить|глаголы
+言う|いう|сказать|глаголы
+する|する|делать|глаголы
+買う|かう|покупать|глаголы
+売る|うる|продавать|глаголы
+会う|あう|встречаться|глаголы
+待つ|まつ|ждать|глаголы
+起きる|おきる|вставать, просыпаться|глаголы
+寝る|ねる|спать, ложиться спать|глаголы
+分かる|わかる|понимать|глаголы
+ある|ある|быть, иметься (неодуш.)|глаголы
+いる|いる|быть, находиться (одуш.)|глаголы
+住む|すむ|жить (где-то)|глаголы
+働く|はたらく|работать|глаголы
+休む|やすむ|отдыхать|глаголы
+始まる|はじまる|начинаться|глаголы
+終わる|おわる|заканчиваться|глаголы
+入る|はいる|входить|глаголы
+出る|でる|выходить|глаголы
+乗る|のる|садиться (в транспорт)|глаголы
+降りる|おりる|выходить (из транспорта)|глаголы
+歩く|あるく|ходить пешком|глаголы
+走る|はしる|бегать|глаголы
+泳ぐ|およぐ|плавать|глаголы
+作る|つくる|делать, готовить|глаголы
+使う|つかう|использовать|глаголы
+持つ|もつ|держать, иметь|глаголы
+知る|しる|узнать (知っている — знать)|глаголы
+教える|おしえる|учить, объяснять|глаголы
+習う|ならう|учиться (у кого-то)|глаголы
+覚える|おぼえる|запоминать|глаголы
+忘れる|わすれる|забывать|глаголы
+開ける|あける|открывать|глаголы
+閉める|しめる|закрывать|глаголы
+付ける|つける|включать|глаголы
+消す|けす|выключать, стирать|глаголы
+あげる|あげる|давать (от меня)|глаголы
+もらう|もらう|получать|глаголы
+くれる|くれる|давать (мне)|глаголы
+遊ぶ|あそぶ|играть, гулять|глаголы
+撮る|とる|фотографировать|глаголы
+洗う|あらう|мыть|глаголы
+`.trim().split("\n").map((l, i) => { const [w, r, m, t] = l.split("|"); return { id: "vo" + i, w, r, m, t }; });
+
+// Kanji: char|on|kun|значение
+const KANJI_RAW = `
+一|イチ・イツ|ひと(つ)|один
+二|ニ|ふた(つ)|два
+三|サン|みっ(つ)|три
+四|シ|よ・よん・よっ(つ)|четыре
+五|ゴ|いつ(つ)|пять
+六|ロク|むっ(つ)|шесть
+七|シチ|なな(つ)|семь
+八|ハチ|やっ(つ)|восемь
+九|キュウ・ク|ここの(つ)|девять
+十|ジュウ|とお|десять
+百|ヒャク|—|сто
+千|セン|ち|тысяча
+万|マン・バン|—|десять тысяч
+円|エン|まる(い)|иена; круг
+日|ニチ・ジツ|ひ・か|день; солнце
+月|ゲツ・ガツ|つき|месяц; луна
+火|カ|ひ|огонь
+水|スイ|みず|вода
+木|モク・ボク|き|дерево
+金|キン・コン|かね|золото; деньги
+土|ド・ト|つち|земля
+年|ネン|とし|год
+時|ジ|とき|время; час
+分|ブン・フン|わ(かる)|минута; часть; понимать
+半|ハン|なか(ば)|половина
+今|コン・キン|いま|сейчас
+週|シュウ|—|неделя
+毎|マイ|—|каждый
+午|ゴ|—|полдень
+先|セン|さき|прежде; впереди
+生|セイ・ショウ|い(きる)・う(まれる)|жизнь; рождаться
+学|ガク|まな(ぶ)|учиться
+校|コウ|—|школа
+人|ジン・ニン|ひと|человек
+大|ダイ・タイ|おお(きい)|большой
+小|ショウ|ちい(さい)・こ|маленький
+中|チュウ|なか|середина; внутри
+上|ジョウ|うえ・あ(がる)|верх
+下|カ・ゲ|した・さ(がる)|низ
+左|サ|ひだり|лево
+右|ウ・ユウ|みぎ|право
+前|ゼン|まえ|перед; до
+後|ゴ・コウ|あと・うし(ろ)|после; сзади
+外|ガイ|そと|снаружи
+名|メイ・ミョウ|な|имя
+目|モク|め|глаз
+口|コウ|くち|рот
+耳|ジ|みみ|ухо
+手|シュ|て|рука
+足|ソク|あし|нога
+山|サン|やま|гора
+川|セン|かわ|река
+田|デン|た|рисовое поле
+天|テン|あめ|небо
+気|キ|—|дух; энергия
+雨|ウ|あめ|дождь
+電|デン|—|электричество
+車|シャ|くるま|машина; колесо
+道|ドウ|みち|дорога
+店|テン|みせ|магазин
+駅|エキ|—|станция
+国|コク|くに|страна
+語|ゴ|かた(る)|язык; слово
+本|ホン|もと|книга; основа
+見|ケン|み(る)|смотреть
+行|コウ・ギョウ|い(く)|идти
+来|ライ|く(る)|приходить
+出|シュツ|で(る)・だ(す)|выходить
+入|ニュウ|はい(る)・い(れる)|входить
+休|キュウ|やす(む)|отдыхать
+食|ショク|た(べる)|есть, еда
+飲|イン|の(む)|пить
+言|ゲン・ゴン|い(う)|сказать
+話|ワ|はな(す)・はなし|говорить; рассказ
+読|ドク|よ(む)|читать
+書|ショ|か(く)|писать
+聞|ブン|き(く)|слышать; спрашивать
+買|バイ|か(う)|покупать
+会|カイ|あ(う)|встречаться
+立|リツ|た(つ)|стоять
+男|ダン・ナン|おとこ|мужчина
+女|ジョ・ニョ|おんな|женщина
+子|シ|こ|ребёнок
+父|フ|ちち|отец
+母|ボ|はは|мать
+友|ユウ|とも|друг
+何|カ|なに・なん|что
+高|コウ|たか(い)|высокий; дорогой
+安|アン|やす(い)|дешёвый; спокойный
+新|シン|あたら(しい)|новый
+古|コ|ふる(い)|старый
+長|チョウ|なが(い)|длинный; глава
+白|ハク|しろ(い)|белый
+多|タ|おお(い)|много
+少|ショウ|すく(ない)・すこ(し)|мало
+間|カン・ケン|あいだ・ま|промежуток
+東|トウ|ひがし|восток
+西|セイ・サイ|にし|запад
+南|ナン|みなみ|юг
+北|ホク|きた|север
+`.trim().split("\n").map((l, i) => { const [c, on, kun, m] = l.split("|"); return { id: "kj" + i, c, on, kun, m }; });
+
+// ===== 暗記 notebook =====
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const MIN = 60000, DAY = 86400000;
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const hasJp = s => /[぀-ヿ一-鿿]/.test(s || "");
+// a study day starts at 4:00, like in Anki
+const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * MIN - 4 * 3600000) / DAY);
+const dayKey = d => { const t = new Date(d * DAY + 12 * 3600000); return t.toISOString().slice(0, 10); };
+const endOfDay = () => (today() + 1) * DAY + new Date().getTimezoneOffset() * MIN + 4 * 3600000;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2200); }
+
+// ---------- built-in decks ----------
+const BUILTIN = {
+  hira: { name: "Хирагана", desc: `${KANA.length} знаков`, ids: () => KANA.map((_, i) => "hi" + i) },
+  kata: { name: "Катакана", desc: `${KANA.length} знаков`, ids: () => KANA.map((_, i) => "ka" + i) },
+  vocab: { name: "Слова N5", desc: `${VOCAB_RAW.length} слов`, ids: () => VOCAB_RAW.map((_, i) => "vo" + i).concat(S.decks.vocab?.reverse ? VOCAB_RAW.map((_, i) => "vr" + i) : []) },
+  kanji: { name: "Кандзи N5", desc: `${KANJI_RAW.length} кандзи`, ids: () => KANJI_RAW.map((_, i) => "kj" + i) },
+};
+function defaults() {
+  return { v: 1, decks: { hira: { newPerDay: 15, revPerDay: 200, order: 0 }, kata: { newPerDay: 15, revPerDay: 200, order: 1 }, vocab: { newPerDay: 10, revPerDay: 200, order: 2, reverse: false }, kanji: { newPerDay: 5, revPerDay: 200, order: 3 } },
+    cards: {}, sched: {}, susp: {}, log: {}, auto: true, updatedAt: 0 };
+}
+let S = defaults();
+const LS = "anki-notebook-v1";
+function mergeS(x) { const d = defaults(); x = x || {}; return { ...d, ...x, decks: { ...d.decks, ...(x.decks || {}) } }; }
+try { const r = localStorage.getItem(LS); if (r) S = mergeS(JSON.parse(r)); } catch (e) {}
+
+let dbDoc = null, pushT = 0, pushing = false, again = false;
+function save() { S.updatedAt = Date.now(); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (dbDoc) { clearTimeout(pushT); pushT = setTimeout(push, 1500); } }
+async function push() { if (!dbDoc) return; if (pushing) { again = true; return; } pushing = true; try { await dbDoc.set(JSON.parse(JSON.stringify(S))); $("#sync").textContent = "синхронизировано"; } catch (e) { $("#sync").textContent = "ошибка синхронизации"; } pushing = false; if (again) { again = false; push(); } }
+async function initCloud() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const ref = db.doc("data/users/" + id + "/notebook");
+    const snap = await Promise.race([ref.get(), new Promise((_, r) => setTimeout(() => r(0), 10000))]);
+    dbDoc = ref;
+    if (snap.exists && (snap.data().updatedAt || 0) > S.updatedAt) { S = mergeS(snap.data()); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (!study) render(); }
+    else if (S.updatedAt) push();
+    $("#sync").textContent = "синхронизировано";
+  } catch (e) { $("#sync").textContent = "только в браузере"; }
+}
+
+// ---------- speech ----------
+let ttsP = null, ttsOff = false;
+async function say(t) {
+  if (!t) return;
+  if (!ttsOff && window.claude?.use) { try { const x = await (ttsP ||= claude.use("tts")); if (x) { await x.speak(t, { language: "ja" }); return; } } catch (e) { if (e?.code === "not_granted") ttsOff = true; else if (e?.code) return; } }
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = .9; const v = speechSynthesis.getVoices().find(v => v.lang?.startsWith("ja")); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); say(b.dataset.say); } });
+
+// ---------- cards ----------
+const deckIds = () => Object.keys(S.decks).sort((a, b) => (S.decks[a].order ?? 99) - (S.decks[b].order ?? 99));
+const deckName = id => BUILTIN[id]?.name || S.decks[id]?.name || "Колода";
+const cardIds = d => BUILTIN[d] ? BUILTIN[d].ids() : Object.keys(S.cards).filter(k => S.cards[k].d === d);
+const deckOf = id => ({ hi: "hira", ka: "kata", vo: "vocab", vr: "vocab", kj: "kanji" })[id.slice(0, 2)] || S.cards[id]?.d;
+function content(id) {
+  const p = id.slice(0, 2), i = +id.slice(2);
+  if (p === "hi" || p === "ka") { const k = KANA[i]; const ch = p === "hi" ? k.h : k.k; return { front: ch, cls: "", reading: k.r, meaning: "", note: p === "ka" ? `Хирагана: ${k.h}` : `Катакана: ${k.k}`, say: ch }; }
+  if (p === "vo") { const v = VOCAB_RAW[i]; return { front: v.w, cls: "", reading: v.w === v.r ? "" : v.r, meaning: v.m, tag: v.t, say: v.r }; }
+  if (p === "vr") { const v = VOCAB_RAW[i]; return { front: v.m, cls: "text", reading: v.r, meaning: v.w === v.r ? "" : v.w, tag: v.t + " · обратная", say: v.r, sayOnBack: true }; }
+  if (p === "kj") { const k = KANJI_RAW[i]; return { front: k.c, cls: "kanji", reading: `音 ${k.on}　訓 ${k.kun}`, meaning: k.m, say: k.c }; }
+  const c = S.cards[id]; if (!c) return { front: "?", cls: "text", meaning: "" };
+  return { front: c.f, cls: hasJp(c.f) ? (c.f.length > 6 ? "" : "") : "text", reading: c.r || "", meaning: c.b, note: c.n || "", say: hasJp(c.f) ? (c.r || c.f) : (hasJp(c.r) ? c.r : (hasJp(c.b) ? c.b : "")), sayOnBack: !hasJp(c.f) };
+}
+
+// ---------- scheduler (Anki-style SM-2) ----------
+const LEARN = [1, 10], RELEARN = [10], GRAD = 1, EASY_IVL = 4;
+function schedule(c, g, now = Date.now()) {
+  const t = today(); c = c ? { ...c } : { q: 0, ivl: 0, ease: 250, step: 0, reps: 0, lapses: 0 };
+  c.reps++;
+  if (c.q === 0 || c.q === 1) {
+    if (g === 1) { c.q = 1; c.step = 0; c.due = now + LEARN[0] * MIN; }
+    else if (g === 2) { c.q = 1; c.due = now + (c.step === 0 ? (LEARN[0] + LEARN[1]) / 2 : LEARN[c.step]) * MIN; }
+    else if (g === 3) { c.step++; if (c.step >= LEARN.length) { c.q = 2; c.ivl = GRAD; c.due = t + c.ivl; } else { c.q = 1; c.due = now + LEARN[c.step] * MIN; } }
+    else { c.q = 2; c.ivl = EASY_IVL; c.due = t + c.ivl; }
+  } else if (c.q === 2) {
+    const late = Math.max(0, t - c.due);
+    const hard = Math.max(c.ivl + 1, Math.round(c.ivl * 1.2));
+    const good = Math.max(hard + 1, Math.round((c.ivl + late / 2) * c.ease / 100));
+    const easy = Math.max(good + 1, Math.round((c.ivl + late) * c.ease / 100 * 1.3));
+    if (g === 1) { c.lapses++; c.ease = Math.max(130, c.ease - 20); c.q = 3; c.step = 0; c.ivl = 1; c.due = now + RELEARN[0] * MIN; }
+    else { c.ivl = Math.min(36500, g === 2 ? hard : g === 3 ? good : easy); if (g === 2) c.ease = Math.max(130, c.ease - 15); if (g === 4) c.ease += 15; c.due = t + c.ivl; }
+  } else {
+    if (g === 1) { c.step = 0; c.due = now + RELEARN[0] * MIN; }
+    else if (g === 2) { c.due = now + RELEARN[0] * 1.5 * MIN; }
+    else { c.q = 2; if (g === 4) c.ivl += 1; c.due = t + c.ivl; }
+  }
+  return c;
+}
+function ivlLabel(c, now = Date.now()) {
+  if (c.q === 1 || c.q === 3) { const m = Math.max(1, Math.round((c.due - now) / MIN)); return m < 60 ? m + " мин" : Math.round(m / 60) + " ч"; }
+  const d = c.ivl; if (d < 30) return d + " д"; if (d < 365) return (d / 30).toFixed(1).replace(".0", "").replace(".", ",") + " мес"; return (d / 365).toFixed(1).replace(".0", "").replace(".", ",") + " г";
+}
+const stateOf = id => { if (S.susp[id]) return "susp"; const c = S.sched[id]; if (!c) return "new"; if (c.q === 1 || c.q === 3) return "learn"; return c.ivl >= 21 ? "mature" : "young"; };
+
+// ---------- daily log ----------
+function logT() { const k = dayKey(today()); return (S.log[k] ||= { t: 0, a: 0, ms: 0, n: {}, r: {} }); }
+function deckCounts(d) {
+  const L = logT(), t = today(), now = Date.now(), eod = endOfDay(), o = S.decks[d] || {};
+  let n = 0, l = 0, r = 0;
+  for (const id of cardIds(d)) {
+    if (S.susp[id]) continue; const c = S.sched[id];
+    if (!c) n++; else if (c.q === 1 || c.q === 3) { if (c.due < eod) l++; } else if (c.due <= t) r++;
+  }
+  return { n: Math.min(n, Math.max(0, (o.newPerDay ?? 10) - (L.n[d] || 0))), l, r: Math.min(r, Math.max(0, (o.revPerDay ?? 200) - (L.r[d] || 0))) };
+}
+
+// ---------- views ----------
+let study = null, browseQ = "", browseDeck = "", addDeck = "";
+const VIEWS = {};
+function render() {
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "decks";
+  if (v !== "study") study = null;
+  $$(".tab").forEach(a => a.classList.toggle("on", a.dataset.v === v || (v === "study" && a.dataset.v === "decks")));
+  VIEWS[v]();
+}
+window.addEventListener("hashchange", render);
+
+VIEWS.decks = () => {
+  const L = logT(), ids = deckIds();
+  const rows = ids.map(d => { const c = deckCounts(d); return `<tr><td><button class="deck" data-study="${d}">${esc(deckName(d))}<small>${esc(BUILTIN[d]?.desc || cardIds(d).length + " карточек")}</small></button></td><td class="c num n">${c.n || '<span class="muted">0</span>'}</td><td class="c num l">${c.l || '<span class="muted">0</span>'}</td><td class="c num r">${c.r || '<span class="muted">0</span>'}</td><td class="c"><button class="gear" data-opt="${d}" aria-label="Настройки колоды ${esc(deckName(d))}">⚙</button></td></tr>`; }).join("");
+  $("#view").innerHTML = `
+   <div class="row" style="justify-content:space-between"><div><h1>Колоды</h1><p class="muted small">Сегодня повторено ${L.t} ${pl(L.t, "карточка", "карточки", "карточек")} за ${Math.round(L.ms / MIN)} мин</p></div><button class="btn" id="newDeck">Создать колоду</button></div>
+   <div class="panel tbl"><table><thead><tr><th>Колода</th><th class="c" title="Новые">Новые</th><th class="c" title="Изучаемые">Учу</th><th class="c" title="К повторению">Повт.</th><th class="c"></th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div class="panel pad small" style="color:var(--ink-2)"><b>Как заниматься.</b> Нажмите на колоду и пройдите все карточки до конца. Каждый день сначала повторения, потом новые. Синие — новые карточки, красные — изучаемые сейчас, зелёные — пора повторить. Горячие клавиши: <b>пробел</b> — показать ответ, <b>1–4</b> — оценка, <b>Z</b> — отменить последний ответ.</div>`;
+  $$("[data-study]").forEach(b => b.onclick = () => startStudy(b.dataset.study));
+  $$("[data-opt]").forEach(b => b.onclick = () => deckOptions(b.dataset.opt));
+  $("#newDeck").onclick = () => deckOptions(null);
+};
+const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c; };
+
+// ---------- study ----------
+function startStudy(d) { study = { d, cur: null, shown: false, undo: null, t0: 0 }; if (location.hash !== "#study") location.hash = "study"; else render(); }
+function nextCard() {
+  const d = study.d, t = today(), now = Date.now(), L = logT(), o = S.decks[d];
+  const learnNow = [], learnSoon = [], rev = [], fresh = [];
+  for (const id of cardIds(d)) {
+    if (S.susp[id]) continue; const c = S.sched[id];
+    if (!c) fresh.push(id); else if (c.q === 1 || c.q === 3) { if (c.due <= now) learnNow.push(id); else if (c.due < now + 20 * MIN) learnSoon.push(id); } else if (c.due <= t) rev.push(id);
+  }
+  learnNow.sort((a, b) => S.sched[a].due - S.sched[b].due); learnSoon.sort((a, b) => S.sched[a].due - S.sched[b].due);
+  const revLeft = Math.max(0, (o.revPerDay ?? 200) - (L.r[d] || 0)), newLeft = Math.max(0, (o.newPerDay ?? 10) - (L.n[d] || 0));
+  const r = rev.slice(0, revLeft).sort((a, b) => S.sched[a].due - S.sched[b].due), n = fresh.slice(0, newLeft);
+  if (learnNow.length) return learnNow[0];
+  if (r.length && n.length) return (L.t % 4 === 3) ? n[0] : r[0];
+  if (r.length) return r[0]; if (n.length) return n[0];
+  if (learnSoon.length) return learnSoon[0];
+  return null;
+}
+VIEWS.study = () => {
+  if (!study) { location.hash = "decks"; return; }
+  if (!study.cur) { study.cur = nextCard(); study.shown = false; study.t0 = Date.now(); }
+  const id = study.cur, c = deckCounts(study.d);
+  if (!id) {
+    const later = cardIds(study.d).map(i => S.sched[i]).filter(x => x && (x.q === 1 || x.q === 3) && x.due < endOfDay()).sort((a, b) => a.due - b.due)[0];
+    $("#view").innerHTML = `<div class="panel cardv"><div class="front kanji" style="font-size:72px">完</div><h1>На сегодня всё</h1><p class="muted">${later ? `Следующая изучаемая карточка будет готова через ${Math.max(1, Math.round((later.due - Date.now()) / MIN))} мин.` : "Вы прошли все карточки этой колоды на сегодня. Приходите завтра."}</p><div class="row"><a class="btn pri" href="#decks">К колодам</a>${study.undo ? '<button class="btn" id="undo">Отменить последний ответ</button>' : ""}</div></div>`;
+    const u = $("#undo"); if (u) u.onclick = undo;
+    return;
+  }
+  const k = content(id), st = stateOf(id), sch = S.sched[id];
+  const kind = st === "new" ? "n" : st === "learn" ? "l" : "r";
+  const prev = [1, 2, 3, 4].map(g => ivlLabel(schedule(sch, g)));
+  $("#view").innerHTML = `
+   <div class="row" style="justify-content:space-between"><a class="btn sm" href="#decks">← ${esc(deckName(study.d))}</a><div class="counts"><span class="n ${kind === "n" ? "cur" : ""}">${c.n}</span><span class="l ${kind === "l" ? "cur" : ""}">${c.l}</span><span class="r ${kind === "r" ? "cur" : ""}">${c.r}</span></div><div class="row">${study.undo ? '<button class="btn sm" id="undo" title="Z">Отменить</button>' : ""}<button class="btn sm" id="edit">Изменить</button></div></div>
+   <div class="panel cardv"><div class="front ${k.cls}">${esc(k.front)}</div>
+    ${study.shown ? `<hr><div class="back">${k.reading ? `<div class="reading">${esc(k.reading)}</div>` : ""}${k.meaning ? `<div class="meaning ${hasJp(k.meaning) ? "jp" : ""}">${esc(k.meaning)}</div>` : ""}${k.note ? `<div class="note">${esc(k.note)}</div>` : ""}${k.tag ? `<div class="tag">${esc(k.tag)}</div>` : ""}</div>` : ""}
+    ${k.say && (!k.sayOnBack || study.shown) ? `<button class="say" data-say="${esc(k.say)}" aria-label="Озвучить">${SPK}</button>` : ""}
+   </div>
+   ${study.shown ? `<div class="answer">${["Снова", "Трудно", "Хорошо", "Легко"].map((n, i) => `<button class="a${i + 1}" data-g="${i + 1}">${n}<small>${prev[i]}</small></button>`).join("")}</div>` : `<button class="btn pri show" id="show">Показать ответ</button>`}
+   <div class="kbd">${study.shown ? "1 Снова · 2 Трудно · 3 Хорошо · 4 Легко" : "Пробел — показать ответ"}</div>`;
+  const sh = $("#show"); if (sh) sh.onclick = reveal;
+  $$("[data-g]").forEach(b => b.onclick = () => grade(+b.dataset.g));
+  const u = $("#undo"); if (u) u.onclick = undo;
+  $("#edit").onclick = () => editCard(id);
+};
+function reveal() { if (!study || study.shown) return; study.shown = true; render(); const k = content(study.cur); if (S.auto && k.say) say(k.say); }
+function grade(g) {
+  if (!study?.cur || !study.shown) return;
+  const id = study.cur, d = study.d, L = logT(), prev = S.sched[id], wasNew = !prev, wasRev = prev && prev.q === 2;
+  const dt = Math.min(60000, Date.now() - study.t0);
+  study.undo = { id, prev, wasNew, wasRev, g, dt, d };
+  S.sched[id] = schedule(prev, g);
+  L.t++; L.ms += dt; if (g === 1) L.a++; if (wasNew) L.n[d] = (L.n[d] || 0) + 1; if (wasRev) L.r[d] = (L.r[d] || 0) + 1;
+  save(); study.cur = null; render();
+}
+function undo() {
+  const u = study?.undo; if (!u) return; const L = logT();
+  if (u.prev) S.sched[u.id] = u.prev; else delete S.sched[u.id];
+  L.t = Math.max(0, L.t - 1); L.ms = Math.max(0, L.ms - u.dt); if (u.g === 1) L.a = Math.max(0, L.a - 1);
+  if (u.wasNew) L.n[u.d] = Math.max(0, (L.n[u.d] || 1) - 1); if (u.wasRev) L.r[u.d] = Math.max(0, (L.r[u.d] || 1) - 1);
+  study.undo = null; study.cur = u.id; study.shown = false; study.t0 = Date.now(); save(); render(); toast("Ответ отменён");
+}
+document.addEventListener("keydown", e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || !$("#modal").hidden) return;
+  if (location.hash !== "#study" || !study) return;
+  if ((e.code === "Space" || e.key === "Enter") && !study.shown) { e.preventDefault(); reveal(); }
+  else if (study.shown && "1234".includes(e.key) && e.key.length === 1) grade(+e.key);
+  else if (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "я") undo();
+});
+
+// ---------- modal helpers ----------
+function modal(html, bind) { const m = $("#modal"); m.innerHTML = `<div class="panel pad">${html}</div>`; m.hidden = false; m.onclick = e => { if (e.target === m) closeModal(); }; bind && bind(m); }
+function closeModal() { $("#modal").hidden = true; $("#modal").innerHTML = ""; }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").hidden) closeModal(); });
+
+function deckOptions(d) {
+  const o = d ? S.decks[d] : { newPerDay: 15, revPerDay: 200 }, builtin = d && BUILTIN[d];
+  modal(`<div class="form"><h2>${d ? "Настройки колоды" : "Новая колода"}</h2>
+    ${builtin ? `<p class="muted small">${esc(deckName(d))} · готовая колода</p>` : `<label>Название<input type="text" id="oName" value="${esc(d ? o.name : "")}" placeholder="Например: Genki урок 1"></label>`}
+    <div class="g2"><label>Новых в день<input type="number" id="oNew" min="0" max="500" value="${o.newPerDay ?? 15}"></label><label>Повторений в день<input type="number" id="oRev" min="0" max="9999" value="${o.revPerDay ?? 200}"></label></div>
+    ${d === "vocab" ? `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="oRevr" ${o.reverse ? "checked" : ""}> Добавить обратные карточки: перевод → японское слово</label>` : ""}
+    <div class="row" style="justify-content:space-between"><div class="row">${d ? `<button class="btn danger sm" id="oReset">Сбросить прогресс</button>${builtin ? "" : '<button class="btn danger sm" id="oDel">Удалить колоду</button>'}` : ""}</div><div class="row"><button class="btn" id="oCancel">Отмена</button><button class="btn pri" id="oSave">Сохранить</button></div></div>
+    <div id="oConfirm" class="row" hidden><span class="small" id="oConfirmText"></span><button class="btn danger sm" id="oYes">Да</button></div></div>`, m => {
+    $("#oCancel").onclick = closeModal;
+    $("#oSave").onclick = () => {
+      const name = $("#oName")?.value.trim();
+      if (!builtin && !name) { $("#oName").focus(); toast("Введите название колоды"); return; }
+      const id = d || "d" + Date.now().toString(36);
+      S.decks[id] = { ...(S.decks[id] || { order: Object.keys(S.decks).length }), newPerDay: Math.max(0, +$("#oNew").value || 0), revPerDay: Math.max(0, +$("#oRev").value || 0), ...(builtin ? {} : { name }), ...(d === "vocab" ? { reverse: $("#oRevr").checked } : {}) };
+      save(); closeModal(); render(); toast(d ? "Сохранено" : "Колода создана");
+    };
+    const ask = (text, fn) => { $("#oConfirm").hidden = false; $("#oConfirmText").textContent = text; $("#oYes").onclick = fn; };
+    const rs = $("#oReset"); if (rs) rs.onclick = () => ask("Все карточки колоды станут новыми. Продолжить?", () => { cardIds(d).forEach(i => delete S.sched[i]); save(); closeModal(); render(); toast("Прогресс колоды сброшен"); });
+    const dl = $("#oDel"); if (dl) dl.onclick = () => ask(`Удалить колоду и ${cardIds(d).length} карточек?`, () => { cardIds(d).forEach(i => { delete S.cards[i]; delete S.sched[i]; delete S.susp[i]; }); delete S.decks[d]; save(); closeModal(); render(); toast("Колода удалена"); });
+  });
+}
+
+function editCard(id) {
+  const user = !!S.cards[id], c = S.cards[id] || {}, k = content(id), st = stateOf(id), sch = S.sched[id];
+  modal(`<div class="form"><h2>Карточка</h2>
+    <p class="small muted">${esc(deckName(deckOf(id)))} · ${({ new: "новая", learn: "изучается", young: "молодая", mature: "зрелая", susp: "приостановлена" })[st]}${sch ? ` · повторений ${sch.reps}, ошибок ${sch.lapses}${sch.q === 2 ? `, интервал ${sch.ivl} д` : ""}` : ""}</p>
+    ${user ? `<label>Лицевая сторона<input type="text" id="eF" value="${esc(c.f)}"></label><label>Оборотная сторона<input type="text" id="eB" value="${esc(c.b)}"></label><label>Чтение (необязательно)<input type="text" id="eR" value="${esc(c.r || "")}"></label><label>Заметка<input type="text" id="eN" value="${esc(c.n || "")}"></label>`
+      : `<div class="panel pad" style="text-align:center"><div class="front ${k.cls}" style="font-size:44px">${esc(k.front)}</div><div class="reading">${esc(k.reading || "")}</div><div>${esc(k.meaning || "")}</div></div><p class="small muted">Карточки готовых колод нельзя изменить, но можно приостановить или сбросить.</p>`}
+    <div class="row" style="justify-content:space-between"><div class="row"><button class="btn sm" id="eSusp">${S.susp[id] ? "Вернуть в повторения" : "Приостановить"}</button><button class="btn sm" id="eReset">Сделать новой</button>${user ? '<button class="btn sm danger" id="eDel">Удалить</button>' : ""}</div><div class="row"><button class="btn" id="eClose">Закрыть</button>${user ? '<button class="btn pri" id="eSave">Сохранить</button>' : ""}</div></div></div>`, () => {
+    $("#eClose").onclick = closeModal;
+    $("#eSusp").onclick = () => { if (S.susp[id]) delete S.susp[id]; else S.susp[id] = 1; if (study?.cur === id) study.cur = null; save(); closeModal(); render(); };
+    $("#eReset").onclick = () => { delete S.sched[id]; save(); closeModal(); render(); toast("Карточка снова новая"); };
+    const sv = $("#eSave"); if (sv) sv.onclick = () => { const f = $("#eF").value.trim(), b = $("#eB").value.trim(); if (!f || !b) { toast("Заполните обе стороны"); return; } Object.assign(S.cards[id], { f, b, r: $("#eR").value.trim(), n: $("#eN").value.trim() }); save(); closeModal(); render(); toast("Сохранено"); };
+    const dl = $("#eDel"); if (dl) dl.onclick = () => { delete S.cards[id]; delete S.sched[id]; delete S.susp[id]; if (study?.cur === id) study.cur = null; save(); closeModal(); render(); toast("Карточка удалена"); };
+  });
+}
+
+// ---------- add ----------
+VIEWS.add = () => {
+  const user = deckIds().filter(d => !BUILTIN[d]);
+  if (!addDeck || !S.decks[addDeck] || BUILTIN[addDeck]) addDeck = user[0] || "";
+  const recent = Object.entries(S.cards).filter(([, c]) => c.d === addDeck).slice(-5).reverse();
+  $("#view").innerHTML = `
+   <h1>Добавить карточки</h1>
+   ${user.length ? `<div class="panel pad form">
+     <label>Колода<select id="aDeck">${user.map(d => `<option value="${d}" ${d === addDeck ? "selected" : ""}>${esc(deckName(d))}</option>`).join("")}</select></label>
+     <div class="g2"><label>Лицевая сторона<input type="text" id="aF" placeholder="食べる"></label><label>Оборотная сторона<input type="text" id="aB" placeholder="есть"></label></div>
+     <div class="g2"><label>Чтение (необязательно)<input type="text" id="aR" placeholder="たべる"></label><label>Заметка (необязательно)<input type="text" id="aN" placeholder="глагол группы 2"></label></div>
+     <div class="row" style="justify-content:space-between"><span class="small muted">Ctrl+Enter — добавить</span><button class="btn pri" id="aAdd">Добавить</button></div>
+   </div>
+   ${recent.length ? `<div class="panel tbl"><table><thead><tr><th>Последние добавленные</th><th>Ответ</th></tr></thead><tbody>${recent.map(([, c]) => `<tr><td class="j">${esc(c.f)}</td><td>${esc(c.b)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+   <div class="panel pad form"><h2>Импорт списком</h2><p class="small muted">Одна карточка на строку: лицевая;оборотная;чтение. Подходит и текстовый экспорт из Anki, где поля разделены табуляцией.</p>
+     <textarea id="iTxt" placeholder="学校;школа;がっこう&#10;先生;учитель;せんせい"></textarea><div class="row" style="justify-content:flex-end"><button class="btn" id="iGo">Импортировать в «${esc(deckName(addDeck))}»</button></div></div>`
+   : `<div class="panel pad"><p>Свои карточки добавляются в собственную колоду: готовые колоды менять нельзя. Создайте колоду, например «Genki урок 1» или «Слова из аниме».</p><div class="row" style="margin-top:12px"><button class="btn pri" id="mk">Создать колоду</button></div></div>`}`;
+  if (!user.length) { $("#mk").onclick = () => deckOptions(null); return; }
+  $("#aDeck").onchange = e => { addDeck = e.target.value; render(); };
+  const add = () => {
+    const f = $("#aF").value.trim(), b = $("#aB").value.trim();
+    if (!f || !b) { toast("Заполните лицевую и оборотную стороны"); (f ? $("#aB") : $("#aF")).focus(); return; }
+    S.cards["u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = { d: addDeck, f, b, r: $("#aR").value.trim(), n: $("#aN").value.trim() };
+    save(); render(); toast("Карточка добавлена"); $("#aF").focus();
+  };
+  $("#aAdd").onclick = add;
+  $$("#aF,#aB,#aR,#aN").forEach(i => i.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) add(); });
+  $("#iGo").onclick = () => {
+    const lines = $("#iTxt").value.split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+    let n = 0; lines.forEach((l, i) => { const p = l.split(l.includes("\t") ? "\t" : ";").map(x => x.trim()); if (p[0] && p[1]) { S.cards["u" + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 4)] = { d: addDeck, f: p[0], b: p[1], r: p[2] || "", n: p[3] || "" }; n++; } });
+    if (!n) { toast("Не нашёл строк вида «лицевая;оборотная»"); return; }
+    save(); render(); toast(`Добавлено ${n} ${pl(n, "карточка", "карточки", "карточек")}`);
+  };
+};
+
+// ---------- browse ----------
+VIEWS.browse = () => {
+  $("#view").innerHTML = `<h1>Обзор карточек</h1>
+   <div class="row"><input type="search" id="bQ" placeholder="Поиск: 食, есть, たべ…" value="${esc(browseQ)}" style="flex:1;min-width:180px" aria-label="Поиск"><select id="bD" style="width:auto" aria-label="Колода"><option value="">Все колоды</option>${deckIds().map(d => `<option value="${d}" ${d === browseDeck ? "selected" : ""}>${esc(deckName(d))}</option>`).join("")}</select></div>
+   <div class="panel tbl"><table><thead><tr><th>Вопрос</th><th>Ответ</th><th class="hide-sm">Колода</th><th>Статус</th></tr></thead><tbody id="bBody"></tbody></table></div><p class="small muted" id="bMore"></p>`;
+  const draw = () => {
+    const q = browseQ.trim().toLowerCase(), out = [];
+    for (const d of deckIds()) { if (browseDeck && d !== browseDeck) continue; for (const id of cardIds(d)) { const k = content(id); if (q && !(k.front + " " + k.reading + " " + k.meaning + " " + (k.note || "")).toLowerCase().includes(q)) continue; out.push([id, k, d]); } }
+    const lab = { new: ["new", "новая"], learn: ["learn", "учу"], young: ["rev", "молодая"], mature: ["rev", "зрелая"], susp: ["susp", "пауза"] };
+    $("#bBody").innerHTML = out.slice(0, 300).map(([id, k, d]) => { const s = stateOf(id), c = S.sched[id]; return `<tr data-id="${id}" style="cursor:pointer"><td class="${hasJp(k.front) ? "j" : ""}">${esc(k.front)}</td><td>${esc([k.reading, k.meaning].filter(Boolean).join(" · "))}</td><td class="hide-sm small muted">${esc(deckName(d))}</td><td><span class="chip ${lab[s][0]}">${lab[s][1]}</span>${c?.q === 2 ? `<span class="small muted"> ${c.ivl} д</span>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">Ничего не найдено</td></tr>`;
+    $("#bMore").textContent = out.length > 300 ? `Показаны первые 300 из ${out.length}. Уточните поиск.` : `${out.length} ${pl(out.length, "карточка", "карточки", "карточек")}`;
+    $$("#bBody tr[data-id]").forEach(tr => tr.onclick = () => editCard(tr.dataset.id));
+  };
+  $("#bQ").oninput = e => { browseQ = e.target.value; draw(); };
+  $("#bD").onchange = e => { browseDeck = e.target.value; draw(); };
+  draw();
+};
+
+// ---------- stats ----------
+VIEWS.stats = () => {
+  const t = today(), L = logT();
+  const days = Array.from({ length: 30 }, (_, i) => { const d = t - 29 + i, x = S.log[dayKey(d)]; return [d, x?.t || 0, x?.a || 0]; });
+  let streak = 0; for (let d = t - ((S.log[dayKey(t)]?.t) ? 0 : 1); S.log[dayKey(d)]?.t; d--) streak++;
+  const fc = Array.from({ length: 14 }, (_, i) => [t + i, 0]);
+  const states = {}; let mature = 0, total = 0;
+  for (const d of deckIds()) { const s = states[d] = { new: 0, learn: 0, young: 0, mature: 0, susp: 0 }; for (const id of cardIds(d)) { const st = stateOf(id); s[st]++; total++; if (st === "mature") mature++; const c = S.sched[id]; if (c?.q === 2 && !S.susp[id]) { const k = Math.max(0, c.due - t); if (k < 14) fc[k][1]++; } } }
+  const acc = L.t ? Math.round((1 - L.a / L.t) * 100) : 0;
+  $("#view").innerHTML = `<h1>Статистика</h1>
+   <div class="tiles"><div class="panel pad tile"><b>${L.t}</b><span>карточек сегодня</span></div><div class="panel pad tile"><b>${Math.round(L.ms / MIN)}</b><span>минут сегодня</span></div><div class="panel pad tile"><b>${L.t ? acc + "%" : "—"}</b><span>верных ответов сегодня</span></div><div class="panel pad tile"><b>${streak}</b><span>${pl(streak, "день", "дня", "дней")} подряд</span></div></div>
+   <div class="panel pad"><div class="row" style="justify-content:space-between"><h2>Повторения за 30 дней</h2><span class="small muted"><span class="r">■</span> верно <span class="l">■</span> «Снова»</span></div>${bars(days.map(([d, n, a]) => [d, n - a, a]), true)}</div>
+   <div class="panel pad"><div class="row" style="justify-content:space-between"><h2>Прогноз на 14 дней</h2><span class="small muted">сколько повторений придёт</span></div>${bars(fc.map(([d, n]) => [d, n, 0]), false)}</div>
+   <div class="panel tbl"><table><thead><tr><th>Колода</th><th class="c">Новые</th><th class="c">Учу</th><th class="c">Молодые</th><th class="c">Зрелые</th></tr></thead><tbody>${deckIds().map(d => { const s = states[d]; return `<tr><td>${esc(deckName(d))}</td><td class="c num n">${s.new}</td><td class="c num l">${s.learn}</td><td class="c num">${s.young}</td><td class="c num r">${s.mature}</td></tr>`; }).join("")}</tbody></table></div>
+   <p class="small muted">Молодые — интервал меньше 21 дня, зрелые — 21 день и больше: такие карточки вы уже прочно помните. Зрелых сейчас ${mature} из ${total}.</p>`;
+};
+function bars(data, past) {
+  const W = 600, H = 150, Lp = 30, B = 22, max = Math.max(4, ...data.map(d => d[1] + d[2])), top = Math.ceil(max / 4) * 4;
+  const y = v => H - B - v / top * (H - B - 10), bw = (W - Lp - 4) / data.length;
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:320px" role="img" aria-label="${past ? "Повторения по дням" : "Прогноз повторений"}">
+   ${[0, top / 2, top].map(v => `<line x1="${Lp}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${Lp - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end">${v}</text>`).join("")}
+   ${data.map(([d, a, b], i) => { const x = Lp + 2 + i * bw, lbl = new Date(d * DAY + 12 * 3600000); return `<rect x="${x}" y="${y(a + b)}" width="${bw - 3}" height="${H - B - y(a + b)}" fill="var(--rev)" opacity=".85"><title>${lbl.toLocaleDateString("ru-RU")}: ${a + b}</title></rect>${b ? `<rect x="${x}" y="${y(b)}" width="${bw - 3}" height="${H - B - y(b)}" fill="var(--learn)"/>` : ""}${(past ? i % 5 === 4 : i % 2 === 0) ? `<text x="${x + (bw - 3) / 2}" y="${H - 6}" font-size="11" text-anchor="middle">${i === 0 && !past ? "сег" : lbl.getUTCDate()}</text>` : ""}`; }).join("")}
+  </svg></div>`;
+}
+
+render();
+initCloud();
+</script></body></html>
