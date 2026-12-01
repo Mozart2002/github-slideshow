@@ -1,0 +1,682 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#d23c2a"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>Прописи кана</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Onest:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE everyday
+   IDEA a Japanese practice notebook (練習帳): white paper, vermilion guide grid of 田-squares, sumi ink
+   PICTURE the large writing square itself, live, with the faint model glyph to trace
+   COLOUR paper white, sumi ink, vermilion guides, indigo for actions, green for done
+   TYPE Klee One (textbook handwriting glyphs) + Onest for interface
+   LAYOUT laptop: square left, prompt and controls above/below, set picker and character grid right; phone: prompt, square, buttons, then sets */
+:root{color-scheme:light;--bg:#ffffff;--paper:#ffffff;--ink:#16181d;--ink2:#545a66;--ink3:#8a909c;--line:#e4e6ea;--guide:#f0b7ad;--guide2:#f7d8d2;--shu:#d23c2a;--ai:#24448a;--ai-soft:#e8edf7;--ok:#24804a;--ok-soft:#e5f3ea;--model:rgba(22,24,29,.13);--f-ui:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;--f-jp:"Klee One","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14161b;--paper:#1c1f25;--ink:#eceef2;--ink2:#b5bbc6;--ink3:#80879a;--line:#2d313a;--guide:#7a3b33;--guide2:#4a2a27;--shu:#ff8a77;--ai:#9db6ec;--ai-soft:#222e46;--ok:#74cf96;--ok-soft:#1b3326;--model:rgba(236,238,242,.16)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14161b;--paper:#1c1f25;--ink:#eceef2;--ink2:#b5bbc6;--ink3:#80879a;--line:#2d313a;--guide:#7a3b33;--guide2:#4a2a27;--shu:#ff8a77;--ai:#9db6ec;--ai-soft:#222e46;--ok:#74cf96;--ok-soft:#1b3326;--model:rgba(236,238,242,.16)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-ui);overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding-block:20px 48px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.top h1 span{font-family:var(--f-jp);font-weight:600;color:var(--shu);margin-right:10px}
+.score{display:flex;gap:18px;font-size:14px;color:var(--ink2)}
+.score b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.main{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:28px;align-items:start}
+.desk{display:flex;flex-direction:column;gap:12px}
+.prompt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.task{font-size:15px;color:var(--ink2)}
+.task b{display:block;font-size:30px;line-height:1.1;color:var(--ink);letter-spacing:-.01em}
+.steps{display:flex;gap:6px}
+.steps i{width:28px;height:6px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--ai)} .steps i.done{background:var(--ok)}
+.sheet{position:relative;aspect-ratio:1;width:100%;max-width:100%;background:var(--paper);border:2px solid var(--shu);border-radius:4px;touch-action:none;user-select:none;-webkit-user-select:none}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%}
+.verdict{position:absolute;left:10px;top:10px;font-size:14px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--paper);border:1px solid var(--line)}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 14px;font-weight:600;min-height:44px}
+.btn:hover{border-color:var(--ink3)}
+.btn.pri{background:var(--ai);border-color:var(--ai);color:var(--paper);flex:1}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--paper);flex:1}
+.btn.no{color:var(--shu);flex:1}
+.btn:disabled{opacity:.45;cursor:default}
+.say{display:inline-flex;align-items:center;gap:6px}
+.say svg{width:18px;height:18px}
+.hint{font-size:14px;color:var(--ink2);background:var(--ai-soft);border-radius:10px;padding:10px 12px}
+.side{display:flex;flex-direction:column;gap:16px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--paper)}
+.panel h2{margin:0 0 10px;font-size:18px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.rows{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.rows button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:5px 9px;font-family:var(--f-jp);font-size:17px}
+.rows button.on{border-color:var(--ai);background:var(--ai-soft);color:var(--ai)}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;margin-top:12px}
+.chars button{aspect-ratio:1;border:1px solid var(--line);background:var(--paper);border-radius:8px;font-family:var(--f-jp);font-size:22px;position:relative;padding:0}
+.chars button.cur{border-color:var(--ai);box-shadow:0 0 0 2px var(--ai)}
+.chars button.m1{background:var(--ai-soft)} .chars button.m2{background:var(--ok-soft);border-color:var(--ok)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--ink3);margin-top:10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line)}
+.rules{margin:0;padding-left:18px;font-size:14px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:8px;font-weight:600;font-size:14px;z-index:9}
+@media (max-width:820px){.main{grid-template-columns:minmax(0,1fr)}.desk{max-width:520px;width:100%;margin:0 auto}}
+@media (max-width:420px){.task b{font-size:24px}.score{gap:12px}}
+</style>
+</head><body>
+
+<div class="wrap">
+  <div class="top"><h1><span>練習</span>Прописи каны</h1><div class="score"><div><b id="sDone">0</b>знаков освоено</div><div><b id="sToday">0</b>написано сегодня</div></div></div>
+  <div class="main">
+    <section class="desk" aria-label="Тетрадь">
+      <div class="prompt"><div class="task" id="task"></div><div class="steps" id="steps"></div></div>
+      <div class="sheet" id="sheet"><canvas id="bg"></canvas><canvas id="ink" aria-label="Клетка для письма: рисуйте пальцем или мышью"></canvas><div class="verdict" id="verdict" hidden></div></div>
+      <div class="tools"><button class="btn say" id="sayBtn"></button><button class="btn" id="undoBtn">Отменить черту</button><button class="btn" id="clearBtn">Стереть</button><button class="btn" id="peekBtn">Подсказка</button></div>
+      <div class="tools" id="actions"></div>
+      <div class="hint" id="hint"></div>
+    </section>
+    <aside class="side">
+      <div class="panel"><h2>Что пишем</h2>
+        <div class="seg" id="scripts"></div>
+        <div class="rows" id="rows"></div>
+        <div class="chars" id="chars"></div>
+        <div class="legend"><span><i></i>ещё не писали</span><span><i style="background:var(--ai-soft)"></i>учу</span><span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>освоен: 3 раза по памяти</span></div>
+      </div>
+      <div class="panel"><h2>Правила порядка черт</h2>
+        <ol class="rules"><li>Сверху вниз, слева направо.</li><li>Сначала горизонтальные черты, потом вертикальные, которые их пересекают.</li><li>Черта, перечёркивающая весь знак, пишется последней.</li><li>Пишите медленно и крупно, проговаривая звук вслух.</li><li>Точный порядок черт для любого знака можно посмотреть на <a href="https://www.tofugu.com/japanese/learn-hiragana/" target="_blank" rel="noopener">Tofugu</a> или <a href="https://jisho.org/" target="_blank" rel="noopener">Jisho</a>.</li></ol>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script>
+// ===== DATA =====
+const KANA_ROWS = [
+  // [group, romaji (space-separated, _ = empty), hiragana, katakana]
+  ["base","a i u e o","あいうえお","アイウエオ"],
+  ["base","ka ki ku ke ko","かきくけこ","カキクケコ"],
+  ["base","sa shi su se so","さしすせそ","サシスセソ"],
+  ["base","ta chi tsu te to","たちつてと","タチツテト"],
+  ["base","na ni nu ne no","なにぬねの","ナニヌネノ"],
+  ["base","ha hi fu he ho","はひふへほ","ハヒフヘホ"],
+  ["base","ma mi mu me mo","まみむめも","マミムメモ"],
+  ["base","ya _ yu _ yo","や_ゆ_よ","ヤ_ユ_ヨ"],
+  ["base","ra ri ru re ro","らりるれろ","ラリルレロ"],
+  ["base","wa _ _ _ wo","わ___を","ワ___ヲ"],
+  ["base","n _ _ _ _","ん____","ン____"],
+  ["dak","ga gi gu ge go","がぎぐげご","ガギグゲゴ"],
+  ["dak","za ji zu ze zo","ざじずぜぞ","ザジズゼゾ"],
+  ["dak","da ji zu de do","だぢづでど","ダヂヅデド"],
+  ["dak","ba bi bu be bo","ばびぶべぼ","バビブベボ"],
+  ["dak","pa pi pu pe po","ぱぴぷぺぽ","パピプペポ"],
+];
+const YOON = [
+  ["kya","きゃ","キャ"],["kyu","きゅ","キュ"],["kyo","きょ","キョ"],
+  ["sha","しゃ","シャ"],["shu","しゅ","シュ"],["sho","しょ","ショ"],
+  ["cha","ちゃ","チャ"],["chu","ちゅ","チュ"],["cho","ちょ","チョ"],
+  ["nya","にゃ","ニャ"],["nyu","にゅ","ニュ"],["nyo","にょ","ニョ"],
+  ["hya","ひゃ","ヒャ"],["hyu","ひゅ","ヒュ"],["hyo","ひょ","ヒョ"],
+  ["mya","みゃ","ミャ"],["myu","みゅ","ミュ"],["myo","みょ","ミョ"],
+  ["rya","りゃ","リャ"],["ryu","りゅ","リュ"],["ryo","りょ","リョ"],
+  ["gya","ぎゃ","ギャ"],["gyu","ぎゅ","ギュ"],["gyo","ぎょ","ギョ"],
+  ["ja","じゃ","ジャ"],["ju","じゅ","ジュ"],["jo","じょ","ジョ"],
+  ["bya","びゃ","ビャ"],["byu","びゅ","ビュ"],["byo","びょ","ビョ"],
+  ["pya","ぴゃ","ピャ"],["pyu","ぴゅ","ピュ"],["pyo","ぴょ","ピョ"],
+];
+// flatten kana to list of {r, h, k, g}
+const KANA = [];
+KANA_ROWS.forEach(([g, rs, hs, ks]) => {
+  const r = rs.split(" "), h = [...hs], k = [...ks];
+  r.forEach((x, i) => { if (x !== "_") KANA.push({ r: x, h: h[i], k: k[i], g }); });
+});
+YOON.forEach(([r, h, k]) => KANA.push({ r, h, k, g: "yoon" }));
+
+// Vocabulary: kanji|kana|перевод|тема  (N5 core, ordered for learning)
+const VOCAB_RAW = `
+私|わたし|я|люди
+あなた|あなた|ты, вы|люди
+人|ひと|человек|люди
+友達|ともだち|друг|люди
+先生|せんせい|учитель|люди
+学生|がくせい|студент|люди
+家族|かぞく|семья|люди
+父|ちち|(мой) папа|люди
+母|はは|(моя) мама|люди
+お父さん|おとうさん|папа (чужой / обращение)|люди
+お母さん|おかあさん|мама (чужая / обращение)|люди
+兄|あに|(мой) старший брат|люди
+姉|あね|(моя) старшая сестра|люди
+弟|おとうと|младший брат|люди
+妹|いもうと|младшая сестра|люди
+子供|こども|ребёнок|люди
+男|おとこ|мужчина|люди
+女|おんな|женщина|люди
+名前|なまえ|имя|люди
+こんにちは|こんにちは|здравствуйте|фразы
+おはようございます|おはようございます|доброе утро|фразы
+こんばんは|こんばんは|добрый вечер|фразы
+ありがとう|ありがとう|спасибо|фразы
+すみません|すみません|извините; простите (позвать)|фразы
+ごめんなさい|ごめんなさい|простите (виноват)|фразы
+お願いします|おねがいします|пожалуйста (прошу)|фразы
+はい|はい|да|фразы
+いいえ|いいえ|нет|фразы
+さようなら|さようなら|до свидания|фразы
+いただきます|いただきます|приятного аппетита (перед едой)|фразы
+ごちそうさまでした|ごちそうさまでした|спасибо за еду|фразы
+これ|これ|это (возле меня)|указатели
+それ|それ|это (возле тебя)|указатели
+あれ|あれ|вон то|указатели
+どれ|どれ|который?|указатели
+ここ|ここ|здесь|указатели
+そこ|そこ|там (возле тебя)|указатели
+あそこ|あそこ|вон там|указатели
+どこ|どこ|где?|указатели
+何|なに|что?|вопросы
+誰|だれ|кто?|вопросы
+いつ|いつ|когда?|вопросы
+どう|どう|как?|вопросы
+どうして|どうして|почему?|вопросы
+いくら|いくら|сколько стоит?|вопросы
+いくつ|いくつ|сколько штук? сколько лет?|вопросы
+一|いち|один|числа
+二|に|два|числа
+三|さん|три|числа
+四|よん|четыре|числа
+五|ご|пять|числа
+六|ろく|шесть|числа
+七|なな|семь|числа
+八|はち|восемь|числа
+九|きゅう|девять|числа
+十|じゅう|десять|числа
+百|ひゃく|сто|числа
+千|せん|тысяча|числа
+万|まん|десять тысяч|числа
+円|えん|иена|числа
+今日|きょう|сегодня|время
+明日|あした|завтра|время
+昨日|きのう|вчера|время
+今|いま|сейчас|время
+毎日|まいにち|каждый день|время
+朝|あさ|утро|время
+昼|ひる|день, полдень|время
+晩|ばん|вечер|время
+夜|よる|ночь|время
+時間|じかん|время, час (длительность)|время
+週|しゅう|неделя|время
+今週|こんしゅう|эта неделя|время
+来週|らいしゅう|следующая неделя|время
+先週|せんしゅう|прошлая неделя|время
+月|つき|месяц; луна|время
+年|とし|год; возраст|время
+今年|ことし|этот год|время
+来年|らいねん|следующий год|время
+午前|ごぜん|до полудня, a.m.|время
+午後|ごご|после полудня, p.m.|время
+月曜日|げつようび|понедельник|время
+火曜日|かようび|вторник|время
+水曜日|すいようび|среда|время
+木曜日|もくようび|четверг|время
+金曜日|きんようび|пятница|время
+土曜日|どようび|суббота|время
+日曜日|にちようび|воскресенье|время
+家|いえ|дом|места
+部屋|へや|комната|места
+学校|がっこう|школа|места
+大学|だいがく|университет|места
+教室|きょうしつ|класс, аудитория|места
+会社|かいしゃ|компания, фирма|места
+駅|えき|станция|места
+店|みせ|магазин|места
+銀行|ぎんこう|банк|места
+病院|びょういん|больница|места
+図書館|としょかん|библиотека|места
+公園|こうえん|парк|места
+郵便局|ゆうびんきょく|почта|места
+国|くに|страна|места
+日本|にほん|Япония|места
+東京|とうきょう|Токио|места
+道|みち|дорога|места
+町|まち|город, район|места
+食べ物|たべもの|еда|еда
+飲み物|のみもの|напиток|еда
+ご飯|ごはん|рис; еда|еда
+パン|パン|хлеб|еда
+肉|にく|мясо|еда
+魚|さかな|рыба|еда
+野菜|やさい|овощи|еда
+果物|くだもの|фрукты|еда
+卵|たまご|яйцо|еда
+水|みず|вода|еда
+お茶|おちゃ|чай (зелёный)|еда
+コーヒー|コーヒー|кофе|еда
+牛乳|ぎゅうにゅう|молоко|еда
+お酒|おさけ|алкоголь, сакэ|еда
+朝ご飯|あさごはん|завтрак|еда
+昼ご飯|ひるごはん|обед|еда
+晩ご飯|ばんごはん|ужин|еда
+本|ほん|книга|вещи
+新聞|しんぶん|газета|вещи
+辞書|じしょ|словарь|вещи
+鉛筆|えんぴつ|карандаш|вещи
+紙|かみ|бумага|вещи
+机|つくえ|стол (письменный)|вещи
+椅子|いす|стул|вещи
+鞄|かばん|сумка|вещи
+傘|かさ|зонт|вещи
+時計|とけい|часы|вещи
+電話|でんわ|телефон|вещи
+携帯|けいたい|мобильный телефон|вещи
+写真|しゃしん|фотография|вещи
+お金|おかね|деньги|вещи
+切符|きっぷ|билет|вещи
+車|くるま|машина|транспорт
+電車|でんしゃ|электричка|транспорт
+自転車|じてんしゃ|велосипед|транспорт
+バス|バス|автобус|транспорт
+飛行機|ひこうき|самолёт|транспорт
+地下鉄|ちかてつ|метро|транспорт
+天気|てんき|погода|природа
+雨|あめ|дождь|природа
+雪|ゆき|снег|природа
+山|やま|гора|природа
+川|かわ|река|природа
+海|うみ|море|природа
+花|はな|цветок|природа
+木|き|дерево|природа
+空|そら|небо|природа
+犬|いぬ|собака|природа
+猫|ねこ|кошка|природа
+春|はる|весна|природа
+夏|なつ|лето|природа
+秋|あき|осень|природа
+冬|ふゆ|зима|природа
+目|め|глаз|тело
+耳|みみ|ухо|тело
+口|くち|рот|тело
+手|て|рука (кисть)|тело
+足|あし|нога|тело
+頭|あたま|голова|тело
+体|からだ|тело|тело
+日本語|にほんご|японский язык|учёба
+英語|えいご|английский язык|учёба
+言葉|ことば|слово, язык|учёба
+漢字|かんじ|кандзи (иероглифы)|учёба
+宿題|しゅくだい|домашнее задание|учёба
+試験|しけん|экзамен|учёба
+質問|しつもん|вопрос|учёба
+勉強|べんきょう|учёба|учёба
+仕事|しごと|работа|учёба
+大きい|おおきい|большой|прилагательные
+小さい|ちいさい|маленький|прилагательные
+新しい|あたらしい|новый|прилагательные
+古い|ふるい|старый (о вещах)|прилагательные
+高い|たかい|высокий; дорогой|прилагательные
+安い|やすい|дешёвый|прилагательные
+低い|ひくい|низкий|прилагательные
+長い|ながい|длинный|прилагательные
+短い|みじかい|короткий|прилагательные
+良い|いい|хороший|прилагательные
+悪い|わるい|плохой|прилагательные
+暑い|あつい|жаркий (о погоде)|прилагательные
+寒い|さむい|холодный (о погоде)|прилагательные
+冷たい|つめたい|холодный (на ощупь)|прилагательные
+難しい|むずかしい|трудный|прилагательные
+易しい|やさしい|лёгкий, простой|прилагательные
+面白い|おもしろい|интересный, смешной|прилагательные
+楽しい|たのしい|весёлый, приятный|прилагательные
+美味しい|おいしい|вкусный|прилагательные
+忙しい|いそがしい|занятой|прилагательные
+多い|おおい|многочисленный|прилагательные
+少ない|すくない|немногочисленный|прилагательные
+早い|はやい|ранний|прилагательные
+速い|はやい|быстрый|прилагательные
+遠い|とおい|далёкий|прилагательные
+近い|ちかい|близкий|прилагательные
+白い|しろい|белый|прилагательные
+黒い|くろい|чёрный|прилагательные
+赤い|あかい|красный|прилагательные
+青い|あおい|синий|прилагательные
+好き|すき|нравится, любимый|прилагательные
+嫌い|きらい|не нравится|прилагательные
+元気|げんき|здоровый, бодрый|прилагательные
+静か|しずか|тихий|прилагательные
+有名|ゆうめい|знаменитый|прилагательные
+綺麗|きれい|красивый; чистый|прилагательные
+便利|べんり|удобный|прилагательные
+大丈夫|だいじょうぶ|в порядке, нормально|прилагательные
+上手|じょうず|умелый|прилагательные
+下手|へた|неумелый|прилагательные
+暇|ひま|свободный (время)|прилагательные
+行く|いく|идти, ехать|глаголы
+来る|くる|приходить|глаголы
+帰る|かえる|возвращаться домой|глаголы
+食べる|たべる|есть|глаголы
+飲む|のむ|пить|глаголы
+見る|みる|смотреть|глаголы
+聞く|きく|слушать; спрашивать|глаголы
+読む|よむ|читать|глаголы
+書く|かく|писать|глаголы
+話す|はなす|говорить|глаголы
+言う|いう|сказать|глаголы
+する|する|делать|глаголы
+買う|かう|покупать|глаголы
+売る|うる|продавать|глаголы
+会う|あう|встречаться|глаголы
+待つ|まつ|ждать|глаголы
+起きる|おきる|вставать, просыпаться|глаголы
+寝る|ねる|спать, ложиться спать|глаголы
+分かる|わかる|понимать|глаголы
+ある|ある|быть, иметься (неодуш.)|глаголы
+いる|いる|быть, находиться (одуш.)|глаголы
+住む|すむ|жить (где-то)|глаголы
+働く|はたらく|работать|глаголы
+休む|やすむ|отдыхать|глаголы
+始まる|はじまる|начинаться|глаголы
+終わる|おわる|заканчиваться|глаголы
+入る|はいる|входить|глаголы
+出る|でる|выходить|глаголы
+乗る|のる|садиться (в транспорт)|глаголы
+降りる|おりる|выходить (из транспорта)|глаголы
+歩く|あるく|ходить пешком|глаголы
+走る|はしる|бегать|глаголы
+泳ぐ|およぐ|плавать|глаголы
+作る|つくる|делать, готовить|глаголы
+使う|つかう|использовать|глаголы
+持つ|もつ|держать, иметь|глаголы
+知る|しる|узнать (知っている — знать)|глаголы
+教える|おしえる|учить, объяснять|глаголы
+習う|ならう|учиться (у кого-то)|глаголы
+覚える|おぼえる|запоминать|глаголы
+忘れる|わすれる|забывать|глаголы
+開ける|あける|открывать|глаголы
+閉める|しめる|закрывать|глаголы
+付ける|つける|включать|глаголы
+消す|けす|выключать, стирать|глаголы
+あげる|あげる|давать (от меня)|глаголы
+もらう|もらう|получать|глаголы
+くれる|くれる|давать (мне)|глаголы
+遊ぶ|あそぶ|играть, гулять|глаголы
+撮る|とる|фотографировать|глаголы
+洗う|あらう|мыть|глаголы
+`.trim().split("\n").map((l, i) => { const [w, r, m, t] = l.split("|"); return { id: "vo" + i, w, r, m, t }; });
+
+// Kanji: char|on|kun|значение
+const KANJI_RAW = `
+一|イチ・イツ|ひと(つ)|один
+二|ニ|ふた(つ)|два
+三|サン|みっ(つ)|три
+四|シ|よ・よん・よっ(つ)|четыре
+五|ゴ|いつ(つ)|пять
+六|ロク|むっ(つ)|шесть
+七|シチ|なな(つ)|семь
+八|ハチ|やっ(つ)|восемь
+九|キュウ・ク|ここの(つ)|девять
+十|ジュウ|とお|десять
+百|ヒャク|—|сто
+千|セン|ち|тысяча
+万|マン・バン|—|десять тысяч
+円|エン|まる(い)|иена; круг
+日|ニチ・ジツ|ひ・か|день; солнце
+月|ゲツ・ガツ|つき|месяц; луна
+火|カ|ひ|огонь
+水|スイ|みず|вода
+木|モク・ボク|き|дерево
+金|キン・コン|かね|золото; деньги
+土|ド・ト|つち|земля
+年|ネン|とし|год
+時|ジ|とき|время; час
+分|ブン・フン|わ(かる)|минута; часть; понимать
+半|ハン|なか(ば)|половина
+今|コン・キン|いま|сейчас
+週|シュウ|—|неделя
+毎|マイ|—|каждый
+午|ゴ|—|полдень
+先|セン|さき|прежде; впереди
+生|セイ・ショウ|い(きる)・う(まれる)|жизнь; рождаться
+学|ガク|まな(ぶ)|учиться
+校|コウ|—|школа
+人|ジン・ニン|ひと|человек
+大|ダイ・タイ|おお(きい)|большой
+小|ショウ|ちい(さい)・こ|маленький
+中|チュウ|なか|середина; внутри
+上|ジョウ|うえ・あ(がる)|верх
+下|カ・ゲ|した・さ(がる)|низ
+左|サ|ひだり|лево
+右|ウ・ユウ|みぎ|право
+前|ゼン|まえ|перед; до
+後|ゴ・コウ|あと・うし(ろ)|после; сзади
+外|ガイ|そと|снаружи
+名|メイ・ミョウ|な|имя
+目|モク|め|глаз
+口|コウ|くち|рот
+耳|ジ|みみ|ухо
+手|シュ|て|рука
+足|ソク|あし|нога
+山|サン|やま|гора
+川|セン|かわ|река
+田|デン|た|рисовое поле
+天|テン|あめ|небо
+気|キ|—|дух; энергия
+雨|ウ|あめ|дождь
+電|デン|—|электричество
+車|シャ|くるま|машина; колесо
+道|ドウ|みち|дорога
+店|テン|みせ|магазин
+駅|エキ|—|станция
+国|コク|くに|страна
+語|ゴ|かた(る)|язык; слово
+本|ホン|もと|книга; основа
+見|ケン|み(る)|смотреть
+行|コウ・ギョウ|い(く)|идти
+来|ライ|く(る)|приходить
+出|シュツ|で(る)・だ(す)|выходить
+入|ニュウ|はい(る)・い(れる)|входить
+休|キュウ|やす(む)|отдыхать
+食|ショク|た(べる)|есть, еда
+飲|イン|の(む)|пить
+言|ゲン・ゴン|い(う)|сказать
+話|ワ|はな(す)・はなし|говорить; рассказ
+読|ドク|よ(む)|читать
+書|ショ|か(く)|писать
+聞|ブン|き(く)|слышать; спрашивать
+買|バイ|か(う)|покупать
+会|カイ|あ(う)|встречаться
+立|リツ|た(つ)|стоять
+男|ダン・ナン|おとこ|мужчина
+女|ジョ・ニョ|おんな|женщина
+子|シ|こ|ребёнок
+父|フ|ちち|отец
+母|ボ|はは|мать
+友|ユウ|とも|друг
+何|カ|なに・なん|что
+高|コウ|たか(い)|высокий; дорогой
+安|アン|やす(い)|дешёвый; спокойный
+新|シン|あたら(しい)|новый
+古|コ|ふる(い)|старый
+長|チョウ|なが(い)|длинный; глава
+白|ハク|しろ(い)|белый
+多|タ|おお(い)|много
+少|ショウ|すく(ない)・すこ(し)|мало
+間|カン・ケン|あいだ・ま|промежуток
+東|トウ|ひがし|восток
+西|セイ・サイ|にし|запад
+南|ナン|みなみ|юг
+北|ホク|きた|север
+`.trim().split("\n").map((l, i) => { const [c, on, kun, m] = l.split("|"); return { id: "kj" + i, c, on, kun, m }; });
+
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2000); }
+
+// ---------- groups ----------
+const rowItems = (i, k) => { const [, rs, hs, ks] = KANA_ROWS[i]; const r = rs.split(" "), c = [...(k ? ks : hs)]; return r.map((x, j) => x === "_" ? null : { c: c[j], r: x }).filter(Boolean); };
+function groups(script) {
+  if (script === "kj") { const g = []; for (let i = 0; i < KANJI_RAW.length; i += 10) { const part = KANJI_RAW.slice(i, i + 10); g.push({ label: part[0].c + "…" + part[part.length - 1].c, items: part.map(k => ({ c: k.c, r: k.kun !== "—" ? k.kun.split("・")[0] : k.on.split("・")[0], m: k.m })) }); } return g; }
+  const k = script === "k", g = [];
+  for (let i = 0; i <= 10; i++) g.push({ label: rowItems(i, k)[0].c, items: rowItems(i, k) });
+  g.push({ label: k ? "ガ゛" : "が゛", items: [11, 12, 13, 14, 15].flatMap(i => rowItems(i, k)) });
+  g.push({ label: k ? "キャ" : "きゃ", items: YOON.map(([r, h, kk]) => ({ c: k ? kk : h, r })) });
+  return g;
+}
+const SCRIPTS = [["h", "Хирагана"], ["k", "Катакана"], ["kj", "Кандзи N5"]];
+
+// ---------- state ----------
+const LS = "kana-write-v1";
+let S = { m: {}, sel: { h: [0], k: [0], kj: [0] }, script: "h", day: {}, updatedAt: 0 };
+try { const r = JSON.parse(localStorage.getItem(LS)); if (r) S = { ...S, ...r, sel: { ...S.sel, ...(r.sel || {}) } }; } catch (e) {}
+let dbDoc = null, pushT = 0;
+function save() { S.updatedAt = Date.now(); try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} if (dbDoc) { clearTimeout(pushT); pushT = setTimeout(() => dbDoc.set(JSON.parse(JSON.stringify(S))).catch(() => {}), 1200); } }
+async function initCloud() {
+  try {
+    if (!window.claude?.use) return;
+    const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]); if (!db || !user) return;
+    const id = await user.id(); if (!id) return;
+    const ref = db.doc("data/users/" + id + "/write");
+    const snap = await Promise.race([ref.get(), new Promise((_, r) => setTimeout(() => r(0), 10000))]);
+    dbDoc = ref;
+    if (snap.exists && (snap.data().updatedAt || 0) > S.updatedAt) { S = { ...S, ...snap.data() }; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} pickChar(cur?.c); renderSide(); }
+    else if (S.updatedAt) save();
+  } catch (e) {}
+}
+
+// ---------- speech ----------
+let ttsP = null, ttsOff = false;
+async function say(t) {
+  if (!ttsOff && window.claude?.use) { try { const x = await (ttsP ||= claude.use("tts")); if (x) { await x.speak(t, { language: "ja" }); return; } } catch (e) { if (e?.code === "not_granted") ttsOff = true; else if (e?.code) return; } }
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = "ja-JP"; u.rate = .85; const v = speechSynthesis.getVoices().find(v => v.lang?.startsWith("ja")); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+
+// ---------- canvas ----------
+const sheet = $("#sheet"), bg = $("#bg"), ink = $("#ink"), bx = bg.getContext("2d"), ix = ink.getContext("2d");
+let W = 0, DPR = 1, strokes = [], drawing = null, showModel = false, overlay = false;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function size() { DPR = Math.min(2, devicePixelRatio || 1); W = sheet.clientWidth; for (const c of [bg, ink]) { c.width = W * DPR; c.height = W * DPR; c.getContext("2d").setTransform(DPR, 0, 0, DPR, 0, 0); } paint(); }
+function glyph(ctx, c, w, color) {
+  const two = [...c].length > 1, fs = w * (two ? .5 : .78);
+  ctx.fillStyle = color; ctx.font = `600 ${fs}px "Klee One", serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(c, w / 2, w / 2 + fs * .04);
+}
+const brush = () => W * (cur && cur.kj ? .034 : .046);
+function stroke(ctx, pts, w, lw) {
+  if (!pts.length) return;
+  ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(pts[0][0] * w, pts[0][1] * w);
+  if (pts.length === 1) ctx.lineTo(pts[0][0] * w + .1, pts[0][1] * w);
+  for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2 * w, my = (pts[i][1] + pts[i + 1][1]) / 2 * w; ctx.quadraticCurveTo(pts[i][0] * w, pts[i][1] * w, mx, my); }
+  if (pts.length > 1) ctx.lineTo(pts[pts.length - 1][0] * w, pts[pts.length - 1][1] * w);
+  ctx.stroke();
+}
+function paint() {
+  bx.clearRect(0, 0, W, W); bx.fillStyle = css("--paper"); bx.fillRect(0, 0, W, W);
+  bx.strokeStyle = css("--guide"); bx.lineWidth = 1.2; bx.setLineDash([6, 6]);
+  bx.beginPath(); bx.moveTo(W / 2, 0); bx.lineTo(W / 2, W); bx.moveTo(0, W / 2); bx.lineTo(W, W / 2); bx.stroke();
+  bx.strokeStyle = css("--guide2"); bx.beginPath(); bx.moveTo(0, 0); bx.lineTo(W, W); bx.moveTo(W, 0); bx.lineTo(0, W); bx.stroke(); bx.setLineDash([]);
+  if (cur && (step() === "trace" || showModel)) glyph(bx, cur.c, W, css("--model"));
+  ix.clearRect(0, 0, W, W); ix.strokeStyle = css("--ink");
+  strokes.forEach(s => stroke(ix, s, W, brush()));
+  if (overlay && cur) { ix.globalAlpha = .45; glyph(ix, cur.c, W, css("--shu")); ix.globalAlpha = 1; }
+}
+const pos = e => { const r = ink.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+ink.addEventListener("pointerdown", e => { if (checked) return; e.preventDefault(); ink.setPointerCapture(e.pointerId); drawing = [pos(e)]; strokes.push(drawing); paint(); });
+ink.addEventListener("pointermove", e => { if (!drawing) return; const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; evs.forEach(ev => drawing.push(pos(ev))); paint(); });
+const end = () => { if (drawing) { drawing = null; updateButtons(); } };
+ink.addEventListener("pointerup", end); ink.addEventListener("pointercancel", end);
+new ResizeObserver(size).observe(sheet);
+
+// ---------- similarity (rough) ----------
+function raster(draw) {
+  const N = 256, c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d"); x.strokeStyle = x.fillStyle = "#000"; draw(x, N);
+  const d = x.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) if (d[(y * N + i) * 4 + 3] > 60) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  const M = 48, o = document.createElement("canvas"); o.width = o.height = M; const ox = o.getContext("2d"), bw = x1 - x0 + 1, bh = y1 - y0 + 1, sc = (M - 6) / Math.max(bw, bh);
+  ox.drawImage(c, x0, y0, bw, bh, (M - bw * sc) / 2, (M - bh * sc) / 2, bw * sc, bh * sc);
+  const od = ox.getImageData(0, 0, M, M).data, g = new Uint8Array(M * M); for (let i = 0; i < M * M; i++) g[i] = od[i * 4 + 3] > 50 ? 1 : 0; return g;
+}
+function dilate(g, r = 2) { const M = 48, o = new Uint8Array(M * M); for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) if (g[y * M + x]) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < M && xx >= 0 && xx < M) o[yy * M + xx] = 1; } return o; }
+function similarity() {
+  const a = raster((x, N) => { x.strokeStyle = "#000"; strokes.forEach(s => stroke(x, s, N, N * (cur.kj ? .034 : .046))); });
+  const b = raster((x, N) => glyph(x, cur.c, N, "#000"));
+  if (!a || !b) return 0;
+  const da = dilate(a), db = dilate(b); let A = 0, B = 0, pa = 0, pb = 0;
+  for (let i = 0; i < a.length; i++) { if (a[i]) { A++; if (db[i]) pa++; } if (b[i]) { B++; if (da[i]) pb++; } }
+  const P = pa / A, R = pb / B; return P + R ? 2 * P * R / (P + R) : 0;
+}
+
+// ---------- flow ----------
+let cur = null, steps = [], si = 0, checked = false, peeked = false;
+const step = () => steps[si];
+const mOf = c => S.m[c] || { ok: 0, fail: 0 };
+const level = c => { const m = mOf(c); return m.ok >= 3 ? 2 : (m.ok || m.fail) ? 1 : 0; };
+const charList = () => { const g = groups(S.script); return (S.sel[S.script] || [0]).filter(i => g[i]).flatMap(i => g[i].items.map(it => ({ ...it, kj: S.script === "kj" }))); };
+function pickChar(c) {
+  const list = charList(); if (!list.length) { S.sel[S.script] = [0]; return pickChar(); }
+  cur = (c && list.find(x => x.c === c)) || (() => { const i = cur ? list.findIndex(x => x.c === cur.c) : -1; const rest = [...list.slice(i + 1), ...list.slice(0, i + 1)]; return rest.find(x => level(x.c) < 2) || rest[Math.floor(Math.random() * rest.length)]; })();
+  steps = mOf(cur.c).ok >= 1 ? ["recall"] : ["trace", "trace", "recall"]; si = 0; resetSheet();
+}
+function resetSheet() { strokes = []; checked = false; overlay = false; showModel = false; peeked = false; $("#verdict").hidden = true; renderDesk(); paint(); }
+function renderDesk() {
+  const st = step(), label = cur.kj ? `${esc(cur.m)}<span style="font-size:15px;color:var(--ink2);font-weight:500"> · ${esc(cur.r)}</span>` : esc(cur.r);
+  $("#task").innerHTML = (st === "trace" ? "Обведите знак по образцу" : checked ? "Сравните с образцом" : "Напишите по памяти") + `<b>${label}</b>`;
+  $("#steps").innerHTML = steps.map((s, i) => `<i class="${i < si ? "done" : i === si ? "on" : ""}" title="${s === "trace" ? "обводка" : "по памяти"}"></i>`).join("");
+  $("#hint").textContent = st === "trace" ? "Ведите пальцем или мышью прямо по бледному знаку. Начинайте черты сверху и слева, произносите звук вслух." : checked ? "Красный знак — образец. Сравните наклон, длину черт и где они пересекаются, затем честно оцените себя." : "Образца нет: вспомните форму сами. Если совсем не помните, нажмите «Подсказка», знак появится на секунду.";
+  $("#sayBtn").innerHTML = SPK + "Послушать";
+  $("#peekBtn").hidden = st === "trace" || checked;
+  $("#undoBtn").disabled = $("#clearBtn").disabled = checked;
+  renderActions(); renderSide();
+}
+function renderActions() {
+  const st = step(), a = $("#actions");
+  if (checked) a.innerHTML = `<button class="btn no" id="bad">Ошибся, ещё раз</button><button class="btn ok" id="good">Получилось</button>`;
+  else a.innerHTML = `<button class="btn pri" id="go" ${strokes.length ? "" : "disabled"}>${st === "trace" ? "Готово" : "Проверить"}</button>`;
+  const go = $("#go"); if (go) go.onclick = submit;
+  const g = $("#good"); if (g) g.onclick = () => grade(true);
+  const b = $("#bad"); if (b) b.onclick = () => grade(false);
+}
+function updateButtons() { const go = $("#go"); if (go) go.disabled = !strokes.length; }
+function countToday() { const k = todayKey(); S.day = { [k]: (S.day[k] || 0) + 1 }; }
+function submit() {
+  if (!strokes.length) return;
+  if (step() === "trace") { countToday(); save(); si++; strokes = []; renderDesk(); paint(); return; }
+  checked = true; overlay = true;
+  const sim = similarity(), v = $("#verdict");
+  v.hidden = false; v.dataset.s = sim.toFixed(2); v.textContent = sim >= .8 ? "Очень похоже" : sim >= .68 ? "Похоже" : "Есть отличия";
+  v.style.color = sim >= .8 ? "var(--ok)" : sim >= .68 ? "var(--ai)" : "var(--shu)";
+  say(cur.c); renderDesk(); paint();
+}
+function grade(ok) {
+  const m = { ...mOf(cur.c) }; if (ok && !peeked) m.ok++; else if (!ok) m.fail++; S.m[cur.c] = m; countToday(); save();
+  if (!ok) { steps = ["trace", "recall"]; si = 0; strokes = []; checked = false; overlay = false; $("#verdict").hidden = true; renderDesk(); paint(); return; }
+  if (m.ok === 3) toast(`${cur.c} освоен!`);
+  pickChar();
+}
+$("#undoBtn").onclick = () => { strokes.pop(); paint(); updateButtons(); };
+$("#clearBtn").onclick = () => { strokes = []; paint(); updateButtons(); };
+$("#peekBtn").onclick = () => { peeked = true; showModel = true; paint(); setTimeout(() => { showModel = false; paint(); }, 1200); };
+$("#sayBtn").onclick = () => say(cur.c);
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); if (checked) grade(true); else submit(); }
+  else if ((e.key === "z" || e.key === "Backspace") && !checked) { strokes.pop(); paint(); updateButtons(); }
+});
+
+// ---------- side ----------
+function renderSide() {
+  $("#scripts").innerHTML = SCRIPTS.map(([k, n]) => `<button data-s="${k}" class="${S.script === k ? "on" : ""}">${n}</button>`).join("");
+  const g = groups(S.script), sel = S.sel[S.script] || [0];
+  $("#rows").innerHTML = g.map((x, i) => `<button data-g="${i}" class="${sel.includes(i) ? "on" : ""}" aria-pressed="${sel.includes(i)}">${esc(x.label)}</button>`).join("");
+  $("#chars").innerHTML = charList().map(it => `<button data-c="${esc(it.c)}" class="m${level(it.c)} ${cur && it.c === cur.c ? "cur" : ""}" title="${esc(it.r)}${it.m ? " — " + esc(it.m) : ""}" style="${[...it.c].length > 1 ? "font-size:16px" : ""}">${esc(it.c)}</button>`).join("");
+  const all = Object.values(S.m).filter(m => m.ok >= 3).length;
+  $("#sDone").textContent = all; $("#sToday").textContent = S.day[todayKey()] || 0;
+  document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { S.script = b.dataset.s; save(); cur = null; pickChar(); });
+  document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { const i = +b.dataset.g, s = new Set(S.sel[S.script] || []); if (s.has(i) && s.size > 1) s.delete(i); else s.add(i); S.sel[S.script] = [...s].sort((a, b) => a - b); save(); if (!charList().some(x => x.c === cur.c)) pickChar(); else renderSide(); });
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { cur = null; pickChar(b.dataset.c); say(b.dataset.c); });
+}
+
+pickChar();
+size();
+document.fonts?.load('100px "Klee One"', "あア日").then(paint).catch(() => {});
+initCloud();
+}
+</script></body></html>
