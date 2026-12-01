@@ -520,8 +520,10 @@ const SENTENCES = [
 ];
 const U = (id, title, sub, opt) => ({ id, title, sub, ...opt });
 const T = (id, title, sub, opt) => [U(id, title, sub, opt), U(id + "b", title, "Тренировка: слова и скорость", { ...opt, practice: true })];
-const KATA_WORDS = [["テレビ", "телевизор"], ["カメラ", "фотоаппарат"], ["ホテル", "гостиница"], ["タクシー", "такси"], ["レストラン", "ресторан"], ["トイレ", "туалет"], ["ロシア", "Россия"], ["アニメ", "аниме"], ["ゲーム", "игра"], ["スマホ", "смартфон"], ["パン", "хлеб"], ["コーヒー", "кофе"], ["バス", "автобус"], ["アイス", "мороженое"], ["ノート", "тетрадь"], ["ペン", "ручка"]].map(([r, m], i) => ({ id: "kw" + i, w: r, r, m, t: "катакана" }));
+const KATA_WORDS = [["テレビ", "телевизор"], ["カメラ", "фотоаппарат"], ["ホテル", "гостиница"], ["タクシー", "такси"], ["レストラン", "ресторан"], ["トイレ", "туалет"], ["ロシア", "Россия"], ["アニメ", "аниме"], ["ゲーム", "игра"], ["スマホ", "смартфон"], ["パン", "хлеб"], ["コーヒー", "кофе"], ["バス", "автобус"], ["アイス", "мороженое"], ["ノート", "тетрадь"], ["ペン", "ручка"], ["シャツ", "рубашка"], ["ジャム", "джем"], ["チョコ", "шоколад"], ["ニュース", "новости"], ["キャベツ", "капуста"], ["パーティー", "вечеринка"], ["フォーク", "вилка"], ["シェフ", "шеф-повар"], ["チェス", "шахматы"], ["カフェ", "кафе"], ["ソファ", "диван"]].map(([r, m], i) => ({ id: "kw" + i, w: r, r, m, t: "катакана" }));
 const TOPICS = [["люди", "Люди и семья"], ["указатели", "Это, то, где"], ["вопросы", "Вопросы"], ["числа", "Числа и деньги"], ["время", "Время и дни"], ["места", "Места в городе"], ["еда", "Еда и напитки"], ["вещи", "Вещи вокруг"], ["транспорт", "Транспорт"], ["природа", "Природа"], ["тело", "Тело"], ["учёба", "Учёба и работа"], ["прилагательные", "Прилагательные"], ["глаголы", "Глаголы"]];
+const SPECIAL = [["ファ", "fa"], ["フィ", "fi"], ["フェ", "fe"], ["フォ", "fo"], ["ティ", "ti"], ["ディ", "di"], ["ウィ", "wi"], ["ウェ", "we"], ["シェ", "she"], ["チェ", "che"], ["ジェ", "je"], ["ヴァ", "va"]];
+SPECIAL.forEach(([c, r]) => { BYCHAR[c] = { r, h: null, k: c }; });
 const isHira = v => /^[぀-ゟ]+$/.test(v.r);
 const VOCAB_UNITS = TOPICS.flatMap(([t, name]) => {
   const ws = VOCAB_RAW.filter(v => v.t === t && isHira(v)), out = [], n = Math.ceil(ws.length / 7);
@@ -545,8 +547,16 @@ const COURSE = [
     U("r3", "Повторение", "Вся основная хирагана", { review: true }),
   ]},
   { name: "Хирагана: звонкие и слияния", kata: false, units: [
-    ...T("h11", "がざだばぱ", "Две чёрточки и кружок", { rows: [11, 12, 13, 14, 15], dak: true }),
-    ...T("h12", "きゃ しゅ っ", "Маленькие знаки", { yoon: true }),
+    ...T("d1", "がぎぐげご", "Тэнтэн ゛: ряд G", { rows: [11], rule: { title: "Тэнтэн ゛: две чёрточки", body: `<p>Значок <b>゛</b> (тэнтэн, «две точки») делает согласный звонким: к → г, с → з, т → д, х → б. Новых форм учить не нужно: берёте знакомый знак и добавляете две чёрточки.</p><div class="pair"><span>か→が<small>ka→ga</small></span><span>さ→ざ<small>sa→za</small></span><span>た→だ<small>ta→da</small></span><span>は→ば<small>ha→ba</small></span></div>` } }),
+    ...T("d2", "ざじずぜぞ", "Ряд Z", { rows: [12] }),
+    ...T("d3", "だぢづでど", "Ряд D", { rows: [13], rule: { title: "ぢ и づ", body: `<p>ぢ и づ читаются так же, как じ и ず. Встречаются редко, обычно в словах, где звук озвончился: はなぢ (hanaji — кровь из носа), つづく (tsuzuku — продолжаться).</p>` } }),
+    ...T("d4", "ばびぶべぼ", "Ряд B", { rows: [14] }),
+    ...T("d5", "ぱぴぷぺぽ", "Мару ゜: ряд P", { rows: [15], rule: { title: "Мару ゜: маленький кружок", body: `<p>Кружок <b>゜</b> (мару) ставится только на ряд は и превращает «х» в «п».</p><div class="pair"><span>は→ぱ<small>ha→pa</small></span><span>ひ→ぴ<small>hi→pi</small></span><span>ふ→ぷ<small>fu→pu</small></span><span>へ→ぺ<small>he→pe</small></span><span>ほ→ぽ<small>ho→po</small></span></div>` } }),
+    U("rd", "Повторение", "Все звонкие знаки", { review: true }),
+    ...T("y1", "きゃ しゃ ちゃ", "Слияния: К, С, Ч", { yo: ["ky", "sh", "ch"], rule: { title: "Маленькие ゃ ゅ ょ", body: `<p>Если после знака на «и» стоит маленькая ゃ, ゅ или ょ, два знака читаются как один слог:</p><div class="pair"><span>き+ゃ<small>kya</small></span><span>し+ゅ<small>shu</small></span><span>ち+ょ<small>cho</small></span></div><div class="mn">Размер важен: <b>びょういん</b> (byōin) — больница, а <b>びよういん</b> (biyōin) — салон красоты.</div>` } }),
+    ...T("y2", "にゃ ひゃ みゃ りゃ", "Слияния: Н, Х, М, Р", { yo: ["ny", "hy", "my", "ry"] }),
+    ...T("y3", "ぎゃ じゃ びゃ ぴゃ", "Звонкие слияния", { yo: ["gy", "j", "by", "py"] }),
+    U("sk", "っ ー", "Пауза и долгие звуки", { sokuon: true, glyph: "っ" }),
     U("r4", "Повторение", "Вся хирагана", { review: true }),
   ]},
   { name: "Первые фразы", kata: false, units: [
@@ -564,9 +574,17 @@ const COURSE = [
     ...T("k3", "ナニヌネノ ハヒフヘホ", "Ряды Н и Х", { rows: [4, 5], script: "k" }),
     ...T("k4", "マミムメモ ヤユヨ", "Ряды М и Я", { rows: [6, 7], script: "k" }),
     ...T("k5", "ラリルレロ ワヲン", "Ряд Р и последние", { rows: [8, 9, 10], script: "k" }),
-    ...T("k6", "ガザダバパ ー", "Звонкие и долгота", { rows: [11, 12, 13, 14, 15], script: "k", dak: true }),
+    ...T("kd1", "ガギグゲゴ ザジズゼゾ", "Тэнтэн: ряды G и Z", { rows: [11, 12], script: "k" }),
+    ...T("kd2", "ダヂヅデド バビブベボ", "Тэнтэн: ряды D и B", { rows: [13, 14], script: "k" }),
+    ...T("kd3", "パピプペポ", "Мару: ряд P", { rows: [15], script: "k" }),
+    U("kl", "ー ッ", "Долгота и пауза", { kataLong: true, script: "k", glyph: "ー" }),
     U("kw1", "Слова на катакане", "テレビ · カメラ · ホテル …", { words: KATA_WORDS.slice(0, 8).map(v => v.id), glyph: "テ" }),
-    U("kw2", "Слова на катакане 2", "ロシア · アニメ · ゲーム …", { words: KATA_WORDS.slice(8).map(v => v.id), glyph: "ロ" }),
+    U("kw2", "Слова на катакане 2", "ロシア · アニメ · ゲーム …", { words: KATA_WORDS.slice(8, 16).map(v => v.id), glyph: "ロ" }),
+    ...T("ky1", "キャ シャ チャ", "Слияния: К, С, Ч", { yo: ["ky", "sh", "ch"], script: "k" }),
+    ...T("ky2", "ニャ ヒャ ミャ リャ", "Слияния: Н, Х, М, Р", { yo: ["ny", "hy", "my", "ry"], script: "k" }),
+    ...T("ky3", "ギャ ジャ ビャ ピャ", "Звонкие слияния", { yo: ["gy", "j", "by", "py"], script: "k" }),
+    ...T("ksp", "ファ ティ シェ", "Звуки иностранных слов", { special: true, script: "k", rule: { title: "Особые сочетания катаканы", body: `<p>В японском нет звуков «фа», «ти», «шэ», поэтому для иностранных слов придумали сочетания с маленькими ァ ィ ゥ ェ ォ:</p><div class="pair"><span>フ+ァ<small>fa</small></span><span>テ+ィ<small>ti</small></span><span>シ+ェ<small>she</small></span></div><p>カフェ — кафе, パーティー — вечеринка, シェフ — шеф-повар.</p>` } }),
+    U("kw3", "Слова на катакане 3", "シャツ · ジャム · カフェ …", { words: KATA_WORDS.slice(16).map(v => v.id), glyph: "シ" }),
     U("r5", "Финал", "Вся кана и слова", { review: true }),
   ]},
 ];
@@ -577,7 +595,8 @@ function unitItems(u) {
   if (u.practice) return [];
   const sc = u.script || "h";
   let items = (u.rows || []).flatMap(i => rowItems(i, sc));
-  if (u.yoon) items = yoonItems("h");
+  if (u.yo) items = YOON.filter(y => u.yo.includes(y[0].slice(0, -1))).map(([r, h, k]) => ({ c: sc === "k" ? k : h, r, script: sc }));
+  if (u.special) items = SPECIAL.map(([c, r]) => ({ c, r, script: "k" }));
   return items;
 }
 function knownBefore(idx) {
@@ -587,8 +606,8 @@ function knownBefore(idx) {
 }
 function allowedChars(idx, includeSelf) {
   const s = new Set(); UNITS.slice(0, idx + (includeSelf ? 1 : 0)).forEach(u => unitItems(u).forEach(it => [...it.c].forEach(c => s.add(c))));
-  if (UNITS.slice(0, idx + 1).some(u => u.yoon)) ["ゃ", "ゅ", "ょ", "っ"].forEach(c => s.add(c));
-  if (UNITS.slice(0, idx + 1).some(u => u.id === "k6")) ["ー", "ッ", "ャ", "ュ", "ョ"].forEach(c => s.add(c));
+  if (UNITS.slice(0, idx + 1).some(u => u.sokuon)) s.add("っ");
+  if (UNITS.slice(0, idx + 1).some(u => u.kataLong)) ["ー", "ッ"].forEach(c => s.add(c));
   return s;
 }
 const wordsFor = (idx, mustHave) => { const ok = allowedChars(idx, true); return VOCAB_RAW.filter(v => [...v.r].every(c => ok.has(c)) && (!mustHave || [...v.r].some(c => mustHave.has(c)))); };
@@ -651,19 +670,21 @@ function buildRaw(idx) {
     return q;
   }
   const items = unitItems(u), pool = [...items, ...known.filter(k => k.script === (u.script || "h"))];
-  if (u.dak) {
-    q.push({ type: "rule", title: "Две чёрточки и кружок", body: `<p>Значок <b>゛</b> делает звук звонким, а <b>゜</b> превращает «х» в «п». Новых форм учить не нужно, только эти два значка.</p>${[[1, 11], [2, 12], [3, 13], [5, 14], [5, 15]].map(([b, d]) => `<div class="pair">${rowItems(b, u.script || "h").map((x, i) => `<span>${x.c}→${rowItems(d, u.script || "h")[i].c}<small>${x.r}→${rowItems(d, u.script || "h")[i].r}</small></span>`).join("")}</div>`).join("")}${u.script === "k" ? `<div class="mn">В катакане долгий звук обозначает черта <b>ー</b>: コーヒー (kōhī) — кофе.</div>` : ""}` });
-    pick(items, 10).forEach(it => q.push(exPickSound(it, items)));
-    q.push(exMatch(items), exMatch(items));
-    pick(items, 4).forEach(it => q.push(exPickKana(it, items)));
-  } else if (u.yoon) {
-    q.push({ type: "rule", title: "Маленькие ゃ ゅ ょ", body: `<p>Если после знака на «и» стоит маленькая ゃ, ゅ или ょ, они сливаются в один слог:</p><div class="pair"><span>き+ゃ<small>kya</small></span><span>し+ゅ<small>shu</small></span><span>ち+ょ<small>cho</small></span></div><div class="mn">Сравните: <b>びょういん</b> (byōin) — больница и <b>びよういん</b> (biyōin) — салон красоты. Размер знака важен!</div>`, say: "びょういん" });
-    q.push({ type: "rule", title: "Маленькая っ и долгие гласные", body: `<p>Маленькая <b>っ</b> — это короткая пауза, удваивающая следующий согласный:</p><div class="pair"><span>きって<small>kitte — марка</small></span><span>がっこう<small>gakkō — школа</small></span></div><p>Долгий гласный пишется лишней гласной: おかあさん (okāsan — мама), せんせい (sensei — учитель). Тяните звук в два раза дольше.</p>`, say: "がっこう" });
-    pick(items, 10).forEach(it => q.push(exPickSound(it, items)));
-    q.push(exMatch(items), exMatch(items));
-    const ws = VOCAB_RAW.filter(v => /[ゃゅょっ]/.test(v.r) && [...v.r].every(c => allowedChars(idx, true).has(c)));
-    pick(ws, 4).forEach(v => q.push(exWord(v, ws)));
-  } else {
+  if (u.sokuon || u.kataLong) {
+    const k = !!u.kataLong;
+    q.push(k ? { type: "rule", title: "Черта ー и маленькая ッ", body: `<p>В катакане долгий звук обозначает черта <b>ー</b>: тяните гласную в два раза дольше.</p><div class="pair"><span>コーヒー<small>kōhī — кофе</small></span><span>ノート<small>nōto — тетрадь</small></span></div><p>Маленькая <b>ッ</b> работает как っ в хирагане: короткая пауза перед следующим звуком.</p><div class="pair"><span>ベッド<small>beddo — кровать</small></span></div>`, say: "コーヒー" }
+      : { type: "rule", title: "Маленькая っ: пауза", body: `<p>Маленькая <b>っ</b> (сокуон) не читается сама. Это короткая пауза, которая удваивает следующий согласный:</p><div class="pair"><span>きって<small>kitte — марка</small></span><span>がっこう<small>gakkō — школа</small></span><span>いっしょ<small>issho — вместе</small></span></div><div class="mn">Сравните: <b>きて</b> (kite — приходи) и <b>きって</b> (kitte — марка). Пауза меняет слово.</div>`, say: "がっこう" });
+    if (!k) q.push({ type: "rule", title: "Долгие гласные", body: `<p>Долгий звук в хирагане пишется лишней гласной. Тяните звук в два раза дольше:</p><div class="pair"><span>おかあさん<small>okāsan — мама</small></span><span>せんせい<small>sensei — учитель</small></span><span>がっこう<small>gakkō — школа</small></span></div><div class="mn">おばさん (obasan) — тётя, а おばあさん (obāsan) — бабушка.</div>`, say: "おかあさん" });
+    const ok = allowedChars(idx, true), src = k ? KATA_WORDS : VOCAB_RAW;
+    const ws = src.filter(v => [...v.r].every(c => ok.has(c)) && (k ? /[ーッ]/.test(v.r) : /っ|おう|こう|そう|とう|ょう|ゅう|えい|せい|いい|ああ|おお|うう/.test(v.r)));
+    const tsu = ws.filter(v => /[っッ]/.test(v.r)), lng = ws.filter(v => !/[っッ]/.test(v.r)), chosen = [...pick(tsu, 4), ...pick(lng, 4)], pool = ws.length >= 4 ? ws : src;
+    chosen.forEach(v => q.push(exWord(v, pool)));
+    pick(chosen.filter(v => splitKana(v.r).length <= 5), 3).forEach(v => q.push(exBuild(v, k ? ["カ", "ト", "ン", "ス"] : ["か", "と", "ん", "す"])));
+    shuffle(chosen).forEach(v => q.push(exWordRev(v, pool)));
+    return q;
+  }
+  if (u.rule) q.push({ type: "rule", ...u.rule });
+  {
     if (u.script === "k" && idx === UNITS.findIndex(x => x.script === "k")) q.push({ type: "rule", title: "Катакана — вторая азбука", body: `<p>Звуки те же, что в хирагане, меняется только форма. Катаканой пишут иностранные слова и имена: <b class="jp">ロシア</b> (Россия), <b class="jp">コーヒー</b> (кофе), <b class="jp">パン</b> (хлеб).</p><div class="mn">Подсказка к каждому знаку: та же хирагана, которую вы уже знаете.</div>` });
     items.forEach((it, i) => {
       q.push({ type: "intro", it });
@@ -761,12 +782,26 @@ function foot(state, title, text, label, enabled = true) {
   $("#fb").innerHTML = title ? `<b>${title}</b>${text ? `<span>${text}</span>` : ""}` : "";
   const c = $("#cta"); c.textContent = label; c.disabled = !enabled;
 }
+function mnHira(c) {
+  const k = BYCHAR[c]; if (!k) return "";
+  const a = [...c];
+  if (a.length === 2) return `${a[0]} (${BYCHAR[a[0]]?.r || ""}) + маленькая ${a[1]} = <b class="jp">${c}</b> (${k.r}). Два знака читаются как один слог.`;
+  const d = c.normalize("NFD");
+  if (d.length === 2 && d[1] === "\u3099") return `${d[0]} (${BYCHAR[d[0]]?.r}) + ゛ = <b class="jp">${c}</b> (${k.r}). Две чёрточки делают звук звонким.${"ぢづヂヅ".includes(c) ? " Читается так же, как " + ("ぢヂ".includes(c) ? "じ" : "ず") + ", встречается редко." : ""}`;
+  if (d.length === 2 && d[1] === "\u309a") return `${d[0]} (${BYCHAR[d[0]]?.r}) + ゜ = <b class="jp">${c}</b> (${k.r}). Кружок превращает «х» в «п».`;
+  return esc(MN[c] || "");
+}
+function mnFor(it) {
+  if (SPECIAL.some(x => x[0] === it.c)) { const a = [...it.c]; return `${a[0]} + маленькая ${a[1]} = <b class="jp">${it.c}</b> (${it.r}). Такого звука нет в хирагане: он нужен для иностранных слов.`; }
+  if (it.script === "k") { const h = BYCHAR[it.c]?.h; return h ? `Звучит как хирагана <b class="jp">${h}</b>. ${MN[h] ? esc(MN[h]) : mnHira(h)}` : ""; }
+  return mnHira(it.c);
+}
 function renderEx() {
   if (L.i >= L.q.length) return finish();
   const e = L.q[L.i]; let body = "";
   if (e.type === "intro") {
     const it = e.it, h = it.script === "k" ? BYCHAR[it.c].h : null;
-    body = `<div class="q">Новый знак ${it.script === "k" ? "катаканы" : "хираганы"}</div><div class="big">${it.c}</div><div class="rom">${it.r}</div><div class="sound">${sayBtn(it.c)}</div><div class="mn">${h ? `Звучит как хирагана <b class="jp">${h}</b>. ${esc(MN[h] || "")}` : esc(MN[it.c] || "")}</div>`;
+    body = `<div class="q">Новый знак ${it.script === "k" ? "катаканы" : "хираганы"}</div><div class="big">${it.c}</div><div class="rom">${it.r}</div><div class="sound">${sayBtn(it.c)}</div><div class="mn">${mnFor(it)}</div>`;
     setTimeout(() => say(it.c), 250);
     foot("", "", "", "Запомнил(а)");
   } else if (e.type === "wintro") {
